@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Coordinates boilerplate example</title>
+    <style>
+      body, html{
+        background: #000;
+        margin: 0;
+        min-height: 100vh;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+<script type="module">
+
+  import * as Coordinates from
+  "http://localhost/coordinates.js"
+
+  var rendererOptions = {
+    ambientLight: .5, margin: 0,
+    fov: 700, width: 1920, height: 1080,
+  }
+  var renderer = await Coordinates.Renderer(rendererOptions)
+  
+  var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid.png'
+  
+  var S = Math.sin
+  var C = Math.cos
+  var Rn = Math.random
+  
+  var x, y, z, p, q, d
+  
+  Coordinates.AnimationLoop(renderer, 'Draw')
+
+  var shaderOptions = [
+    {lighting: {type: 'ambientLight', value: .7}},
+    { uniform: {
+      type: 'phong',
+      value: .4
+    } },
+    { uniform: {
+      type: 'reflection',
+      map: refTexture,
+      value: .025
+    } },
+    { uniform: {
+      type: 'refraction2',
+      angleOfRefraction: 2,
+      map: refTexture,
+      enabled: false,
+      value: .8
+    } },
+  ]
+  var shader = await Coordinates.BasicShader(renderer, shaderOptions)
+
+  var shaderOptions = [
+    {lighting: {type: 'ambientLight', value: .5}},
+    { uniform: {
+      type: 'phong',
+      value: 0
+    } },
+    { uniform: {
+      type: 'reflection',
+      map: refTexture,
+      enabled: false,
+      value: .1
+    } },
+    { uniform: {
+      type: 'refraction2',
+      angleOfRefraction: -.5,
+      map: refTexture,
+      value: .2
+    } },
+  ]
+  var thrusterShader = await Coordinates.BasicShader(renderer, shaderOptions)
+
+  var colors = []
+  var iPc = 1e4
+  Array(iPc).fill().map((v, i) => {
+    var rgb   = Coordinates.HSVToRGB(360/iPc*i, 1, 1)
+    var red   = rgb[0] / 256
+    var green = rgb[1] / 256
+    var blue  = rgb[2] / 256
+    colors.push(red, green, blue, 1)
+  })
+  
+  var shaderOptions = [
+    { attribute: {
+      type: 'custom',
+      enabled: true,
+      value: colors,
+      name: 'customColors',
+      stride: 4,
+      dataType: renderer.ctx.FLOAT,
+      vertDeclaration: `
+        attribute vec4 customColors;
+        varying vec4 attribCols;
+      `,
+      vertCode:        `
+        attribCols = customColors;
+      `,
+      fragDeclaration: `
+        varying vec4 attribCols;
+      `,
+      fragCode: `
+        mixColor = attribCols;
+      `,
+    }},
+  ]
+  var customAttributeShader = await Coordinates.BasicShader(renderer, shaderOptions)
+
+
+  var shaderOptions = [
+    {lighting: {type: 'ambientLight', value: 1.3}},
+    { uniform: {
+      type: 'phong',
+      value: 0
+    } }
+  ]
+  var backgroundShader = await Coordinates.BasicShader(renderer, shaderOptions)
+
+  window.onkeydown = e => {
+    console.log(e.keyCode)
+    jets[0].keys[e.keyCode] = true
+  }
+
+  window.onkeyup = e => {
+    jets[0].keys[e.keyCode] = false
+  }
+  
+  var rollv = .015
+  var pitchv = .03
+  var yawv = .01
+  var accel = .003
+  const DoKeys = pid => {
+  
+    jets[pid].thrusting = false
+
+    jets[pid].keys.map((state, key) => {
+      if(jets[pid].keyTimers[key] < renderer.frameCount/60){
+        if(state) switch(key){
+          case 16:
+            x = 0
+            y = 0
+            z = -Math.hypot(jets[pid].vx,jets[pid].vy,jets[pid].vz)/20
+            p = Math.atan2(y,z) + jets[pid].pitch
+            d = Math.hypot(y,z)
+            y = S(p) * d
+            z = C(p) * d
+            p = Math.atan2(x,z) + jets[pid].yaw
+            d = Math.hypot(x,z)
+            x = S(p) * d
+            z = C(p) * d
+            //p = Math.atan2(y,z) + jets[pid].roll
+            //d = Math.hypot(y,z)
+            //y = S(p) * d
+            //z = C(p) * d
+            jets[pid].vx += x
+            jets[pid].vy += y
+            jets[pid].vz += z
+            jets[pid].thrusting = false
+          break
+          case 20:
+            x = 0
+            y = 0
+            z = accel
+            p = Math.atan2(y,z) + jets[pid].pitch
+            d = Math.hypot(y,z)
+            y = S(p) * d
+            z = C(p) * d
+            p = Math.atan2(x,z) + jets[pid].yaw
+            d = Math.hypot(x,z)
+            x = S(p) * d
+            z = C(p) * d
+            //p = Math.atan2(y,z) + jets[pid].roll
+            //d = Math.hypot(y,z)
+            //y = S(p) * d
+            //z = C(p) * d
+            jets[pid].vx += x
+            jets[pid].vy += y
+            jets[pid].vz += z
+            jets[pid].thrusting = true
+          break
+          case 37:
+            var flip = jets[pid].pitch > Math.PI/2 || jets[pid] < -Math.PI/2 ? -1 : 1
+            jets[pid].rollv -= rollv * flip 
+            jets[pid].overroll -= rollv * flip
+          break
+          case 38:
+            jets[pid].pitchv -= pitchv
+            jets[pid].overpitch -= pitchv
+          break
+          case 39:
+            var flip = jets[pid].pitch > Math.PI/2 || jets[pid] < -Math.PI/2 ? -1 : 1
+            jets[pid].rollv += rollv * flip
+            jets[pid].overroll += rollv * flip
+          break
+          case 40:
+            jets[pid].pitchv += pitchv
+            jets[pid].overpitch += pitchv
+          break
+        }
+      }
+    })
+  }
+
+  var shapes = []
+  var geoOptions = {
+    shapeType: 'dodecahedron',
+    name: 'background',
+    sphereize: 1,
+    subs: 4,
+    map: refTexture,
+    size: 1e4,
+    colorMix: 0,
+  }
+  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+    shapes.push(geometry)
+    await backgroundShader.ConnectGeometry(geometry)
+  })  
+  
+  var geometryData = []
+  var G = 5e3
+  Array(iPc).fill().map((v, i) => {
+    geometryData.push([(Rn()-.5)*G,(Rn()-.5)*G,(Rn()-.5)*G])
+  })
+  var geoOptions = {
+    shapeType: 'particles',
+    name: 'particles',
+    geometryData,
+    size: 1,
+    disableDepthTest: true,
+    color: 0xffffff,
+    alpha: 1,
+    penumbra: .2,
+  }
+  await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+    shapes.push(geometry)
+    await customAttributeShader.ConnectGeometry(geometry)
+  })  
+  
+  var pointArray = []
+  var cl = 8
+  var rw = 1
+  var br = 1
+  var sp = 100
+  Array(cl*rw*br).fill().map((v, i) => {
+    //x = ((i%cl)-cl/2 + .5) * sp
+    //y = (((i/cl|0)%rw)-rw/2 + .5) * sp
+    //z = ((i/cl/rw|0)-br/2 + .5) * sp
+    //pointArray.push([x,y,z])
+    pointArray.push([1e5, 1e5, 1e5])
+  })
+  
+  var geoOptions = {
+    shapeType: 'obj',
+    url: 'https://srmcgann.github.io/objs3/newjet/newjet.obj',
+    map: 'https://srmcgann.github.io/objs3/newjet/newjet.png?2',
+    name: 'jet',
+    rotationMode: 2,
+    scaleX: 1,
+    scaleY: 1,
+    scaleZ: 1,
+    colorMix: 0,
+  }
+  await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+    Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
+      shapes.push(res)
+      await shader.ConnectGeometry(res)
+    })
+  })
+  
+  var geoOptions = {
+    shapeType: 'obj',
+    url: 'https://srmcgann.github.io/objs3/newjet/thruster.obj',
+    map: 'https://srmcgann.github.io/objs3/newjet/newjet.png',
+    name: 'thruster',
+    rotationMode: 2,
+    alpha: .9,
+    disableDepthTest: true,
+    scaleX: 1,
+    scaleY: 1,
+    scaleZ: 1,
+    colorMix: 0,
+  }
+  await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+    Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
+      shapes.push(res)
+      await thrusterShader.ConnectGeometry(res)
+    })
+  })
+  
+  
+  var checkpoints = []
+  
+  var jets = []
+  var keyTimerInterval = .1
+  const SpawnJet = (x, y, z) => {
+    jets.push({ x, y, z, vx: 0, vy: 0, vz: 0,
+                overpitch: 0, overroll: 0,
+                rollv: 0, pitchv: 0, yawv: 0,
+                roll: 0, pitch: 0, yaw: 0,
+                keys: Array(256).fill(false),
+                keyTimers: Array(256).fill(0),
+    })
+  }
+  SpawnJet(0,0,0)
+  SpawnJet(0,5,10)
+  
+  var smoke = []
+  var iSmokev = .001
+  const SpawnSmoke = (x1, y1, z1, x2, y2, z2, rgba) => {
+    var d = 1+Math.hypot(x2-x1, y2-y1, z2-z1)/20 | 0
+    for(var i = 0; i < d; i++){
+      var vx = S(p=Math.PI*2*Rn())*S(q=Rn()<.5?Math.PI/2*Rn()**.5:Math.PI-Math.PI/2*Rn()**.5) * iSmokev
+      var vy = C(q) * iSmokev
+      var vz = C(p) * S(q) * iSmokev
+      if(Rn() < 1) smoke.push({ x: x1+(x2-x1)/d*i,
+                   y: y1+(y2-y1)/d*i,
+                   z: z1+(z2-z1)/d*i,
+                   vx, vy, vz, life: 1,
+                   rgba })
+      while(smoke.length > iPc-250) smoke.shift()
+    }
+  }
+  
+  if(1) Coordinates.LoadFPSControls(renderer, {
+    flyMode: true,
+    mSpeed: 1,
+    useKeys: false,
+    showCrosshair: true,
+    crossharSel: 2,
+    crosshairSize: .5,
+  })
+  
+  renderer.z = renderer.width > 1e3 ? 10 : 20
+  
+  var camSel = 0
+  var minVel = 0
+  var maxVel = 1
+  window.Draw = () => {
+    var t = renderer.frameCount / 60
+    renderer.Clear()
+    
+    
+    jets.map((v, i)=>{ DoKeys(i) })
+    
+    d = Math.hypot(jets[camSel].vx,
+                   jets[camSel].vy,
+                   jets[camSel].vz) + .0001
+    x = 0
+    y = -.8
+    z = 2 + d * 10
+    p = Math.atan2(y,z) + jets[camSel].pitch
+    d = Math.hypot(y,z)
+    y = S(p) * d
+    z = C(p) * d
+    p = Math.atan2(x,z) + jets[camSel].yaw
+    d = Math.hypot(x,z)
+    x = S(p) * d
+    z = C(p) * d
+    renderer.x = -jets[camSel].x + x
+    renderer.y = -jets[camSel].y + y
+    renderer.z = -jets[camSel].z + z
+    renderer.yaw = -jets[camSel].yaw
+    renderer.pitch = -jets[camSel].pitch
+    
+    
+    
+    shapes.forEach(shape => {
+      switch(shape.name){
+        case 'background':
+          shape.x = -renderer.x
+          shape.y = -renderer.y
+          shape.z = -renderer.z
+          renderer.Draw(shape)
+        break
+        case 'jet':
+          //shape.yaw += .005
+          var x1, y1, z1, x2, y2, z2
+          var p1, p2
+          var thrusterShape = shapes.filter(v=>v.name=='thruster')[0]
+          shape.shapeData.map((subShape, sIdx) => {
+            if(sIdx < jets.length){
+              if(sIdx){ // AI PLAYERS
+                jets[sIdx].keys[37] = false
+                jets[sIdx].keys[38] = false
+                jets[sIdx].keys[39] = false
+                jets[sIdx].keys[40] = false
+                jets[sIdx].keys[20] = false
+                jets[sIdx].keys[16] = false
+                if(Rn() < .01) jets[sIdx].keys[37] = true
+                if(Rn() < .01) jets[sIdx].keys[38] = true
+                if(Rn() < .01) jets[sIdx].keys[39] = true
+                if(Rn() < .01) jets[sIdx].keys[40] = true
+                
+                if(Rn() < .5) jets[sIdx].keys[20] = true
+                if(Rn() < .05) jets[sIdx].keys[16] = true
+                
+                var tgt = -1
+                var mind = 6e6
+                x1 = jets[sIdx].x
+                y1 = jets[sIdx].y
+                z1 = jets[sIdx].z
+                jets.map((v, i) =>{
+                  if(i != sIdx){
+                    x2 = v.x
+                    y2 = v.y
+                    z2 = v.z
+                    if((d=Math.hypot(x2-x1,y2-y1,z2-z1))<mind){
+                      mind = d
+                      tgt = i
+                    }
+                  }
+                })
+                if(tgt != -1){
+                  x1 = jets[tgt].x
+                  y1 = jets[tgt].y
+                  z1 = jets[tgt].z
+                  x2 = jets[sIdx].x
+                  y2 = jets[sIdx].y
+                  z2 = jets[sIdx].z
+                  p1 = Math.atan2(x2-x1,z2-z1)
+                  p2 = jets[sIdx].yaw
+                  while(Math.abs(p1-p2)>Math.PI){
+                    p1 += Math.PI * (p1 < p2 ? 2 : -2)
+                  }
+                  if(Rn()<1){
+                    if(p1 < p2){
+                      jets[sIdx].keys[39] = true
+                    }else{
+                      jets[sIdx].keys[37] = true
+                    }
+                    if(Rn() < Math.abs(y2-y1)/400){
+                      if(y1 < y2){
+                        jets[sIdx].keys[38] = true
+                      }else{
+                        jets[sIdx].keys[40] = true
+                      }
+                    }
+                  }
+                }
+              }
+            
+              jets[sIdx].pitch = Math.min(Math.PI/2, Math.max(-Math.PI/2, jets[sIdx].pitch))
+
+              subShape.x = jets[sIdx].x - subShape.ox
+              subShape.y = jets[sIdx].y - subShape.oy
+              subShape.z = jets[sIdx].z - subShape.oz
+              
+              var d1 = Math.hypot(jets[sIdx].vx,jets[sIdx].vy,jets[sIdx].vz) + .0000001
+              x=0
+              y=0
+              z=d1
+              p = Math.atan2(y,z) + jets[sIdx].pitch
+              d = Math.hypot(y,z)
+              y = S(p) * d
+              z = C(p) * d
+              p = Math.atan2(x,z) + jets[sIdx].yaw
+              d = Math.hypot(x,z)
+              x = S(p) * d
+              z = C(p) * d
+              jets[sIdx].vx += (x-jets[sIdx].vx) / 10
+              jets[sIdx].vy += (y-jets[sIdx].vy) / 10
+              jets[sIdx].vz += (z-jets[sIdx].vz) / 10
+
+              var d2 = Math.min(maxVel, Math.max(d1, minVel))
+              jets[sIdx].vx /= d1
+              jets[sIdx].vy /= d1
+              jets[sIdx].vz /= d1
+              jets[sIdx].vx *= d2
+              jets[sIdx].vy *= d2
+              jets[sIdx].vz *= d2
+
+              if(d1 > .0001) for(var m = 3; m--;){
+                switch(m){
+                  case 0:
+                  case 1:
+                    x = 1.6 * (m ? -1: 1)
+                    y = -.1
+                    z = -.3
+                  break
+                  case 2:
+                    x = 0
+                    y = -.05
+                    z = -1.33
+                  break
+                }
+                p = Math.atan2(x,y) + jets[sIdx].roll * 25
+                d = Math.hypot(x,y)
+                x = S(p) * d
+                y = C(p) * d
+                p = Math.atan2(y,z) + jets[sIdx].pitch
+                d = Math.hypot(y,z)
+                y = S(p) * d
+                z = C(p) * d
+                p = Math.atan2(x,z) + jets[sIdx].yaw
+                d = Math.hypot(x,z)
+                x = S(p) * d
+                z = C(p) * d
+                var rgba = m < 2 ? [0,.6,.8,.1] : [.5,.3,.1,.25]
+                SpawnSmoke(subShape.x+subShape.ox+x,
+                           subShape.y+subShape.oy+y,
+                           subShape.z+subShape.oz+z,
+                           subShape.x+subShape.ox+x+jets[sIdx].vx,
+                           subShape.y+subShape.oy+y+jets[sIdx].vy,
+                           subShape.z+subShape.oz+z+jets[sIdx].vz,
+                           rgba
+                )
+              }
+
+              var flip = jets[sIdx].pitch > Math.PI/2 || jets[sIdx] < -Math.PI/2 ? -1 : 1
+              subShape.roll = (jets[sIdx].roll = (jets[sIdx].rollv /= 1.05)/5) + (jets[sIdx].overroll/=1.05)*5 * flip
+              //jets[sIdx].pitch = subShape.pitch = jets[sIdx].pitchv /= 1.1
+              subShape.yaw = jets[sIdx].yaw += jets[sIdx].rollv / 10
+              jets[sIdx].yawv /= 1.1
+              subShape.pitch = (jets[sIdx].pitch += (jets[sIdx].pitchv /= 1.05) / 20) + (jets[sIdx].overpitch/=1.05)*1
+              
+              jets[sIdx].x += jets[sIdx].vx
+              jets[sIdx].y += jets[sIdx].vy
+              jets[sIdx].z += jets[sIdx].vz
+              if(jets[sIdx].thrusting){
+                thrusterShape.shapeData[sIdx].x = subShape.x
+                thrusterShape.shapeData[sIdx].y = subShape.y
+                thrusterShape.shapeData[sIdx].z = subShape.z
+                thrusterShape.shapeData[sIdx].roll = subShape.roll
+                thrusterShape.shapeData[sIdx].pitch = subShape.pitch
+                thrusterShape.shapeData[sIdx].yaw = subShape.yaw
+              }else{
+                thrusterShape.shapeData[sIdx].x = 0
+                thrusterShape.shapeData[sIdx].y = 0
+                thrusterShape.shapeData[sIdx].z = 0
+              }
+            }else{
+              subShape.x = 0
+              subShape.y = 0
+              subShape.z = 0
+            }
+          })
+          renderer.Draw(shape)
+        break
+        case 'particles':
+          var ar = shape.shader.datasets[0].optionalAttributes[0].value
+          smoke = smoke.filter(v=>v.life > 0)
+          for(var i = 0; i < shape.vertices.length; i += 3){
+            var j = i/3
+            var cidx = j*4
+            if(j < 250){
+              x = shape.vertices[i+0]
+              y = shape.vertices[i+1]
+              z = shape.vertices[i+2]
+              
+              while(x-jets[camSel].x > G/2) x-=G
+              while(x-jets[camSel].x < -G/2) x+=G
+              while(y-jets[camSel].y > G/2) y-=G
+              while(y-jets[camSel].y < -G/2) y+=G
+              while(z-jets[camSel].z > G/2) z-=G
+              while(z-jets[camSel].z < -G/2) z+=G
+              
+              shape.vertices[i+0] = x
+              shape.vertices[i+1] = y
+              shape.vertices[i+2] = z
+              
+              ar[cidx+0] = 1
+              ar[cidx+1] = 0
+              ar[cidx+2] = 0
+              ar[cidx+3] = 1
+            }else{
+              var idx = j - 250
+              if(idx < smoke.length){
+                shape.vertices[i+0] = smoke[idx].x += smoke[idx].vx
+                shape.vertices[i+1] = smoke[idx].y += smoke[idx].vy
+                shape.vertices[i+2] = smoke[idx].z += smoke[idx].vz
+                smoke[idx].life -= .0005
+                ar[cidx+0] = smoke[idx].rgba[0]
+                ar[cidx+1] = smoke[idx].rgba[1]
+                ar[cidx+2] = smoke[idx].rgba[2]
+                ar[cidx+3] = smoke[idx].life ** .66 * smoke[idx].rgba[3]
+              }else{
+                shape.vertices[i+0] = 1e5
+                shape.vertices[i+1] = 1e5
+                shape.vertices[i+2] = 1e5
+              }
+            }
+          }
+          renderer.Draw(shape)
+        break
+        case 'thruster':
+          if(jets.filter(v=>v.thrusting).length){
+            renderer.Draw(shape)
+          }
+        break
+        case 'main':
+          renderer.Draw(shape)
+        break
+        default:
+          renderer.Draw(shape)
+        break
+      }
+    })
+  }
+  
+</script>
+  </body>
+</html>

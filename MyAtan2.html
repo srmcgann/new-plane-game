@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Coordinates boilerplate example</title>
+    <style>
+      body, html{
+        background: #333;
+        margin: 0;
+        min-height: 100vh;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+<script type="module">
+
+  import * as Coordinates from
+  "https://srmcgann.github.io/Coordinates/coordinates.min.js"
+
+  var rendererOptions = {
+    ambientLight: .5, margin: 0,
+    fov: 1e3, width: 1920, height: 1080,
+  }
+  var renderer = await Coordinates.Renderer(rendererOptions)
+  
+  var rendererOptions = {
+    margin: 0, width: 1920, height: 1080,
+    attachToBody: false,
+    context: {
+      mode: '2d',
+      options: {
+        willReadFrequently: true,
+      }
+    }
+  }
+  var scratch = await Coordinates.Renderer(rendererOptions)
+  var c = scratch.c
+  var ctx = scratch.ctx
+  var w = c.width
+  var h = c.height
+  
+  
+  var refTexture = 'https://srmcgann.github.io/Coordinates/resources/nebugrid_po2.jpg'
+  
+  var S = Math.sin
+  var C = Math.cos
+  var Rn = Math.random
+  
+  var x, y, z, p, q, d
+  
+  Coordinates.AnimationLoop(renderer, 'Draw')
+
+  var shaderOptions = [
+    {lighting: {type: 'ambientLight', value: .5}},
+    { uniform: {
+      type: 'phong',
+      value: 0
+    } },
+    { uniform: {
+      type: 'reflection',
+      enabled: false,
+      map: refTexture,
+      value: .2
+    } },
+  ]
+  var shader = await Coordinates.BasicShader(renderer, shaderOptions)
+
+  var shaderOptions = [
+    {lighting: {type: 'ambientLight', value: .25}},
+    { uniform: {
+      type: 'phong',
+      value: 0
+    } }
+  ]
+  var backgroundShader = await Coordinates.BasicShader(renderer, shaderOptions)
+
+
+  var shapes = []
+
+  var geoOptions = {
+    shapeType: 'dodecahedron',
+    name: 'background',
+    sphereize: 1,
+    subs: 4,
+    map: refTexture,
+    size: 5e3,
+    colorMix: 0,
+  }
+  await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+    shapes.push(geometry)
+    await backgroundShader.ConnectGeometry(geometry)
+  })  
+  
+  var geoOptions = {
+    shapeType: 'rect',
+    averageNormals: true,
+    subs: 2,
+    scaleX: 1.77777777777777777777778,
+    name: 'main',
+    
+    canvasTexture: scratch.c,
+    size: 15.3,
+    color: 0xffffff,
+    scaleY: -1,
+    colorMix: 0,
+  }
+  await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+    shapes.push(geometry)
+    await shader.ConnectGeometry(geometry)
+  })
+  
+  
+  if(0) Coordinates.LoadFPSControls(renderer, {
+    flyMode: true,
+    crossharSel: 2,
+    crosshairSize: .5,
+  })
+  
+  renderer.z = renderer.width > 1e3 ? 10 : 20
+  
+  const MyAtan2 = (a, b) => {
+    var d = (a*a+b*b)**.5
+    //return -Math.acos(a/d)*(b>0?-1:1)
+    return Math.acos(a/d)*(b>0?1:-1)
+  }
+  
+  var theta1 = Rn() * Math.PI*2
+  var theta2 = MyAtan2(C(theta1), S(theta1))
+  //console.log(theta1, theta2)
+  
+  window.Draw = () => {
+    var t = renderer.frameCount / 60
+    renderer.Clear()
+    shapes.forEach(shape => {
+      switch(shape.name){
+        case 'background':
+          renderer.Draw(shape)
+        break
+        case 'main':
+        
+          ctx.fillStyle = '#0002'
+          ctx.fillRect(0,0,w,h)
+          var ls = 250
+          
+          for(var m = 2; m--;) {
+            var ofx = m ? ls * 1.5 : -ls * 1.5
+            var ofy = 0
+            ctx.beginPath()
+            for(var i = 0; i < 64; i++){
+              x = S(p = Math.PI*2/64*i) * ls
+              y = C(p) * ls
+              ctx.lineTo(w/2+x+ofx, h/2+y+ofy)
+            }
+            ctx.lineWidth = 32
+            ctx.strokeStyle = '#ff000010'
+            ctx.closePath()
+            ctx.stroke()
+            ctx.beginPath()
+            x = 0
+            y = 0
+            ctx.lineTo(w/2+x+ofx, h/2+y+ofy)
+            p = !m ? theta1 : theta2
+            x = S(p) * ls
+            y = C(p) * ls
+            ctx.lineTo(w/2+x+ofx, h/2+y+ofy)
+            ctx.strokeStyle = '#0f4'
+            ctx.lineWidth = 2
+            ctx.stroke()
+          }
+          
+          renderer.Draw(shape)
+        break
+        default:
+          renderer.Draw(shape)
+        break
+      }
+    })
+  }
+  
+</script>
+  </body>
+</html>
