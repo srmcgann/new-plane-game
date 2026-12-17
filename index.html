@@ -23,7 +23,8 @@
   }
   var renderer = await Coordinates.Renderer(rendererOptions)
   
-  var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid.png'
+  //var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid.png'
+  var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
   
   var S = Math.sin
   var C = Math.cos
@@ -53,6 +54,28 @@
     } },
   ]
   var shader = await Coordinates.BasicShader(renderer, shaderOptions)
+
+  var shaderOptions = [
+    {lighting: {type: 'ambientLight', value: .6}},
+    { uniform: {
+      type: 'phong',
+      value: .5,
+      flatShading: true,
+    } },
+    { uniform: {
+      type: 'reflection',
+      map: refTexture,
+      enabled: true,
+      value: .1
+    } },
+    { uniform: {
+      type: 'refraction2',
+      angleOfRefraction: -.1,
+      map: refTexture,
+      value: .3
+    } },
+  ]
+  var terrainShader = await Coordinates.BasicShader(renderer, shaderOptions)
 
   var shaderOptions = [
     {lighting: {type: 'ambientLight', value: .5}},
@@ -126,13 +149,13 @@
   }
 
   window.onkeyup = e => {
-    jets[0].keys[e.keyCode] = false
+    if(typeof jets == 'object') jets[0].keys[e.keyCode] = false
   }
   
-  var rollv = .015
+  var rollv = .025
   var pitchv = .03
   var yawv = .01
-  var accel = .003
+  var accel = .01
   const DoKeys = pid => {
   
     jets[pid].thrusting = false
@@ -220,6 +243,58 @@
     await backgroundShader.ConnectGeometry(geometry)
   })  
   
+  var baseCheckpointShape
+  var pointArray = []
+  var iSpritec = 100
+  var tsp = 100
+  Array(iSpritec).fill().map((v, i) => {
+    pointArray.push([1e5,1e5,1e5])
+  })
+  var geoOptions = {
+    shapeType: 'sprite',
+    map: 'https://srmcgann.github.io/Coordinates/resources/stars/star1.png',
+    name: 'checkpoint',
+    size: 20,
+    colorMix: 0,
+  }
+  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+    baseCheckpointShape = structuredClone(geometry.vertices)
+    Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
+      shapes.push(res)
+      //await checkpointShader.ConnectGeometry(res)
+    })
+  })  
+  
+
+  var pointArray = []
+  var tcl = 6
+  var trw = 1
+  var tbr = 6
+  var tsp = 100
+  Array(tcl*trw*tbr).fill().map((v, i) => {
+    x = ((i%tcl)-tcl/2 + .5) * tsp
+    y = (((i/tcl|0)%trw)-trw/2 + .5) * tsp
+    z = ((i/tcl/trw|0)-tbr/2 + .5) * tsp
+    pointArray.push([x,y,z])
+  })
+  var geoOptions = {
+    shapeType: 'obj',
+    url: 'https://srmcgann.github.io/new-plane-game/terrain%201.obj',
+    map: 'https://srmcgann.github.io/new-plane-game/terrain%201.png',
+    name: 'terrain',
+    scaleX: 20/.4,
+    scaleY: 20/.4,
+    scaleZ: 20/.4,
+    colorMix: 0,
+    y: -10,
+  }
+  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+    Coordinates.ShapeFromArray(geometry, pointArray).then( async res => {
+      shapes.push(res)
+      await terrainShader.ConnectGeometry(res)
+    })
+  })  
+  
   var geometryData = []
   var G = 5e3
   Array(iPc).fill().map((v, i) => {
@@ -293,6 +368,14 @@
   
   
   var checkpoints = []
+  const SpawnCheckpoint = (x,y,z) => {
+    checkpoints.push({
+      x,y,z
+    })
+  }
+  
+  var ls = 200
+  for(var i = 9; i--;) SpawnCheckpoint((Rn()-.5) * ls, 100 + Rn() * ls, 200 + Rn() * ls)
   
   var jets = []
   var keyTimerInterval = .1
@@ -338,7 +421,7 @@
   
   var camSel = 0
   var minVel = 0
-  var maxVel = 1
+  var maxVel = 2
   window.Draw = () => {
     var t = renderer.frameCount / 60
     renderer.Clear()
@@ -351,7 +434,7 @@
                    jets[camSel].vz) + .0001
     x = 0
     y = -.8
-    z = 2 + d * 10
+    z = 2 + d * 5
     p = Math.atan2(y,z) + jets[camSel].pitch
     d = Math.hypot(y,z)
     y = S(p) * d
@@ -379,7 +462,7 @@
         case 'jet':
           //shape.yaw += .005
           var x1, y1, z1, x2, y2, z2
-          var p1, p2
+          var p1, p2, tx, ty, tz
           var thrusterShape = shapes.filter(v=>v.name=='thruster')[0]
           shape.shapeData.map((subShape, sIdx) => {
             if(sIdx < jets.length){
@@ -400,46 +483,54 @@
                 
                 var tgt = -1
                 var mind = 6e6
-                x1 = jets[sIdx].x
-                y1 = jets[sIdx].y
-                z1 = jets[sIdx].z
-                jets.map((v, i) =>{
-                  if(i != sIdx){
-                    x2 = v.x
-                    y2 = v.y
-                    z2 = v.z
-                    if((d=Math.hypot(x2-x1,y2-y1,z2-z1))<mind){
-                      mind = d
-                      tgt = i
-                    }
-                  }
-                })
-                if(tgt != -1){
-                  x1 = jets[tgt].x
-                  y1 = jets[tgt].y
-                  z1 = jets[tgt].z
-                  x2 = jets[sIdx].x
-                  y2 = jets[sIdx].y
-                  z2 = jets[sIdx].z
-                  p1 = Math.atan2(x2-x1,z2-z1)
-                  p2 = jets[sIdx].yaw
-                  while(Math.abs(p1-p2)>Math.PI){
-                    p1 += Math.PI * (p1 < p2 ? 2 : -2)
-                  }
-                  if(Rn()<1){
-                    if(p1 < p2){
-                      jets[sIdx].keys[39] = true
-                    }else{
-                      jets[sIdx].keys[37] = true
-                    }
-                    if(Rn() < Math.abs(y2-y1)/400){
-                      if(y1 < y2){
-                        jets[sIdx].keys[38] = true
-                      }else{
-                        jets[sIdx].keys[40] = true
+                if(checkpoints.length){
+                  tx = checkpoints[0].x
+                  ty = checkpoints[0].y
+                  tz = checkpoints[0].z
+                }else{
+                  x1 = jets[sIdx].x
+                  y1 = jets[sIdx].y
+                  z1 = jets[sIdx].z
+                  jets.map((v, i) =>{
+                    if(i != sIdx){
+                      x2 = v.x
+                      y2 = v.y
+                      z2 = v.z
+                      if((d=Math.hypot(x2-x1,y2-y1,z2-z1))<mind){
+                        mind = d
+                        tgt = i
                       }
                     }
+                  })
+                  if(tgt != -1){
+                    tx = jets[tgt].x
+                    ty = jets[tgt].y
+                    tz = jets[tgt].z
                   }
+                }
+                x1 = tx
+                y1 = ty
+                z1 = tz
+                x2 = jets[sIdx].x
+                y2 = jets[sIdx].y
+                z2 = jets[sIdx].z
+                p1 = Math.atan2(x2-x1,z2-z1)
+                p2 = jets[sIdx].yaw
+                while(Math.abs(p1-p2)>Math.PI){
+                  p1 += Math.PI * (p1 < p2 ? 2 : -2)
+                }
+                if(Rn()<1){
+                  var p1 = Math.atan2(x2-x1, z2-z1) + Math.PI
+                  var p2 = Math.atan2(S(q=jets[sIdx].yaw),C(q))
+                  if(Math.abs(p2-p1)>Math.PI){
+                    p1 += p1 < p2 ? Math.PI*2 : -Math.PI*2
+                  }
+                  jets[sIdx].rollv += (p1 - p2) / 50
+                  jets[sIdx].overroll += (p1 - p2) / 50
+                  
+                  
+                  d = Math.acos((y2-y1)/(Math.hypot(x2-x1,y2-y1,z2-z1))+.00001) - Math.PI/2
+                  jets[sIdx].pitch = d
                 }
               }
             
@@ -487,7 +578,7 @@
                     z = -1.33
                   break
                 }
-                p = Math.atan2(x,y) + jets[sIdx].roll * 25
+                p = Math.atan2(x,y) + jets[sIdx].roll * 16
                 d = Math.hypot(x,y)
                 x = S(p) * d
                 y = C(p) * d
@@ -511,7 +602,7 @@
               }
 
               var flip = jets[sIdx].pitch > Math.PI/2 || jets[sIdx] < -Math.PI/2 ? -1 : 1
-              subShape.roll = (jets[sIdx].roll = (jets[sIdx].rollv /= 1.05)/5) + (jets[sIdx].overroll/=1.05)*5 * flip
+              subShape.roll = (jets[sIdx].roll = (jets[sIdx].rollv /= 1.05)/5) + (jets[sIdx].overroll/=1.05)*3 * flip
               //jets[sIdx].pitch = subShape.pitch = jets[sIdx].pitchv /= 1.1
               subShape.yaw = jets[sIdx].yaw += jets[sIdx].rollv / 10
               jets[sIdx].yawv /= 1.1
@@ -592,6 +683,65 @@
           }
         break
         case 'main':
+          renderer.Draw(shape)
+        break
+        case 'checkpoint':
+          var ls = 1// (.5 + C(t*64)/3)
+          var ctx = Coordinates.Overlay.ctx
+          var c = Coordinates.Overlay.c
+          ctx.textAlign = 'center'
+          shape.shapeData.map((subShape, sIdx) => {
+            if(sIdx < checkpoints.length){
+              x1 = checkpoints[sIdx].x
+              y1 = checkpoints[sIdx].y
+              z1 = checkpoints[sIdx].z
+              var ar = Coordinates.GetShaderCoord(x1,y1,z1,{
+                x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0,
+              },renderer)
+              ctx.font = Math.min(64, (10000/ar[2]))+'px monospace'
+              ctx.fillStyle = '#fff'
+              ctx.strokeStyle = '#000'
+              ctx.lineWidth = 10/(ar[2])
+              //ctx.fillText(sIdx, ar[0], ar[1])
+              
+              jets.map((v,i) => {
+                d = Math.hypot(v.x-x1, v.y-y1, v.z-z1)
+                if(d < 6){
+                  checkpoints = checkpoints.filter((v,i)=>i!=sIdx)
+                }
+              })
+              subShape.x = x1 - subShape.ox
+              subShape.y = y1 - subShape.oy
+              subShape.z = z1 - subShape.oz
+              if(0) for(var i = 0; i < baseCheckpointShape.length; i += 3){
+                var idx = i + shape.stride * sIdx
+                x = baseCheckpointShape[i+0] * ls
+                y = baseCheckpointShape[i+1] * ls
+                z = baseCheckpointShape[i+2] * ls
+                shape.vstate[idx+0] = shape.vertices[idx+0] = x
+                shape.vstate[idx+1] = shape.vertices[idx+1] = y
+                shape.vstate[idx+2] = shape.vertices[idx+2] = z
+              }
+            }else{
+              subShape.x = 0
+              subShape.y = 0
+              subShape.z = 0
+            }
+          })
+          renderer.Draw(shape)
+          
+          
+        break
+        case 'terrain':
+          shape.shapeData.map((subShape, sIdx) => {
+            x = subShape.wx
+            y = subShape.wy
+            z = subShape.wz
+            if(jets[camSel].x-x>tcl*tsp/2)subShape.x += tcl*tsp/1
+            if(jets[camSel].x-x<-tcl*tsp/2)subShape.x -= tcl*tsp/1
+            if(jets[camSel].z-z>tbr*tsp/2)subShape.z += tbr*tsp/1
+            if(jets[camSel].z-z<-tbr*tsp/2)subShape.z -= tbr*tsp/1
+          })
           renderer.Draw(shape)
         break
         default:
