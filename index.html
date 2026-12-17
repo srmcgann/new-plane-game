@@ -1,3 +1,14 @@
+<!--
+  to do
+    * rangefinder / HUD
+    * sounds, mute button
+    * thruster reshapes with acceleration
+    * fix normals @ wrapped terrain
+    * missiles / health / overdrive powerups
+    * levels, increase difficulty
+    * online/multiplayer
+    
+-->
 <!DOCTYPE html>
 <html>
   <head>
@@ -15,8 +26,8 @@
 <script type="module">
 
   import * as Coordinates from
-  "https://srmcgann.github.io/Coordinates/coordinates.js"
-  //"http://localhost/coordinates.js"
+  "http://localhost/coordinates.js"
+  //"https://srmcgann.github.io/Coordinates/coordinates.min.js"
 
   var rendererOptions = {
     ambientLight: .5, margin: 0,
@@ -24,8 +35,8 @@
   }
   var renderer = await Coordinates.Renderer(rendererOptions)
   
-  //var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid.png'
-  var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
+  var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid.png'
+  //var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
   
   var S = Math.sin
   var C = Math.cos
@@ -55,6 +66,15 @@
     } },
   ]
   var shader = await Coordinates.BasicShader(renderer, shaderOptions)
+
+  var shaderOptions = [
+    {lighting: {type: 'ambientLight', value: 1}},
+    { uniform: {
+      type: 'phong',
+      value: 0
+    } },
+  ]
+  var flashShader = await Coordinates.BasicShader(renderer, shaderOptions)
 
   var shaderOptions = [
     {lighting: {type: 'ambientLight', value: .6}},
@@ -136,7 +156,7 @@
 
 
   var shaderOptions = [
-    {lighting: {type: 'ambientLight', value: 1.3}},
+    {lighting: {type: 'ambientLight', value: 1.1}},
     { uniform: {
       type: 'phong',
       value: 0
@@ -156,7 +176,7 @@
   var rollv = .025
   var pitchv = .03
   var yawv = .01
-  var accel = .01
+  var accel = .04
   const DoKeys = pid => {
   
     jets[pid].thrusting = false
@@ -244,29 +264,6 @@
     await backgroundShader.ConnectGeometry(geometry)
   })  
   
-  var baseCheckpointShape
-  var pointArray = []
-  var iSpritec = 100
-  var tsp = 100
-  Array(iSpritec).fill().map((v, i) => {
-    pointArray.push([1e5,1e5,1e5])
-  })
-  var geoOptions = {
-    shapeType: 'sprite',
-    map: 'https://srmcgann.github.io/Coordinates/resources/stars/star1.png',
-    name: 'checkpoint',
-    size: 20,
-    colorMix: 0,
-  }
-  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
-    baseCheckpointShape = structuredClone(geometry.vertices)
-    Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
-      shapes.push(res)
-      //await checkpointShader.ConnectGeometry(res)
-    })
-  })  
-  
-
   var pointArray = []
   var tcl = 6
   var trw = 1
@@ -305,7 +302,7 @@
     shapeType: 'particles',
     name: 'particles',
     geometryData,
-    size: 1,
+    size: 2,
     disableDepthTest: true,
     color: 0xffffff,
     alpha: 1,
@@ -317,16 +314,9 @@
   })  
   
   var pointArray = []
-  var cl = 8
-  var rw = 1
-  var br = 1
-  var sp = 100
-  Array(cl*rw*br).fill().map((v, i) => {
-    //x = ((i%cl)-cl/2 + .5) * sp
-    //y = (((i/cl|0)%rw)-rw/2 + .5) * sp
-    //z = ((i/cl/rw|0)-br/2 + .5) * sp
-    //pointArray.push([x,y,z])
-    pointArray.push([1e5, 1e5, 1e5])
+  var iJc = 8
+  Array(iJc).fill().map((v, i) => {
+    pointArray.push([1e6, 1e6, 1e6])
   })
   
   var geoOptions = {
@@ -367,16 +357,67 @@
     })
   })
   
+  var baseFlashShape
+  var pointArray = []
+  var iFlashc = 20
+  Array(iFlashc).fill().map((v, i) => {
+    pointArray.push([1e6,1e6,1e6])
+  })
+  var geoOptions = {
+    shapeType: 'rect',
+    map: 'https://srmcgann.github.io/Coordinates/resources/stars/star4.png',
+    name: 'flashes',
+    subs: 3,
+    alpha: .9,
+    disableDepthTest: true,
+    size: 20,
+    colorMix: 0,
+  }
+  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+    baseFlashShape = structuredClone(geometry.vertices)
+    Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
+      shapes.push(res)
+      await flashShader.ConnectGeometry(res)
+    })
+  })  
   
+  var baseCheckpointShape
+  var pointArray = []
+  var iSpritec = 100
+  var tsp = 100
+  Array(iSpritec).fill().map((v, i) => {
+    pointArray.push([1e6,1e6,1e6])
+  })
+  var geoOptions = {
+    shapeType: 'rect',
+    map: 'https://srmcgann.github.io/Coordinates/resources/stars/star1.png',
+    name: 'checkpoint',
+    subs: 3,
+    alpha: .9,
+    disableDepthTest: true,
+    size: 20,
+    colorMix: 0,
+  }
+  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+    baseCheckpointShape = structuredClone(geometry.vertices)
+    Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
+      shapes.push(res)
+      await flashShader.ConnectGeometry(res)
+    })
+  })  
+    
   var checkpoints = []
   const SpawnCheckpoint = (x,y,z) => {
-    checkpoints.push({
-      x,y,z
-    })
+    checkpoints.push({ x,y,z, oid:checkpoints.length })
   }
   
-  var ls = 200
-  for(var i = 9; i--;) SpawnCheckpoint((Rn()-.5) * ls, 100 + Rn() * ls, 200 + Rn() * ls)
+  var flashes = []
+  const SpawnFlash= (x,y,z, size= 2, redRate = .1) => {
+    flashes.push({ x,y,z, life: size, redRate })
+  }
+  
+  var ls = 1e3
+  for(var i = 99; i--;) SpawnCheckpoint((Rn()-.5) * ls, 100 + Rn() * ls, 200 + Rn() * ls)
   
   var jets = []
   var keyTimerInterval = .1
@@ -389,13 +430,16 @@
                 keyTimers: Array(256).fill(0),
     })
   }
-  SpawnJet(0,0,0)
-  SpawnJet(0,5,10)
+  
+  SpawnJet(0,0,0) // human player
+  var initJets = 7
+  var initJetSp = 10
+  for(var i = 0; i < initJets; i++) SpawnJet((-initJets/2+.5+i)*initJetSp,5,10)
   
   var smoke = []
   var iSmokev = .001
   const SpawnSmoke = (x1, y1, z1, x2, y2, z2, rgba) => {
-    var d = 1+Math.hypot(x2-x1, y2-y1, z2-z1)/20 | 0
+    var d = 1+Math.hypot(x2-x1, y2-y1, z2-z1)/10 | 0
     for(var i = 0; i < d; i++){
       var vx = S(p=Math.PI*2*Rn())*S(q=Rn()<.5?Math.PI/2*Rn()**.5:Math.PI-Math.PI/2*Rn()**.5) * iSmokev
       var vy = C(q) * iSmokev
@@ -422,7 +466,7 @@
   
   var camSel = 0
   var minVel = 0
-  var maxVel = 2
+  var maxVel = 3
   window.Draw = () => {
     var t = renderer.frameCount / 60
     renderer.Clear()
@@ -435,7 +479,7 @@
                    jets[camSel].vz) + .0001
     x = 0
     y = -.8
-    z = 2 + d * 5
+    z = 2 + d * 2
     p = Math.atan2(y,z) + jets[camSel].pitch
     d = Math.hypot(y,z)
     y = S(p) * d
@@ -485,9 +529,25 @@
                 var tgt = -1
                 var mind = 6e6
                 if(checkpoints.length){
-                  tx = checkpoints[0].x
-                  ty = checkpoints[0].y
-                  tz = checkpoints[0].z
+                  x1 = jets[sIdx].x
+                  y1 = jets[sIdx].y
+                  z1 = jets[sIdx].z
+                  checkpoints.map((v, i) =>{
+                    if(i != sIdx){
+                      x2 = v.x
+                      y2 = v.y
+                      z2 = v.z
+                      if((d=Math.hypot(x2-x1,y2-y1,z2-z1))<mind){
+                        mind = d
+                        tgt = i
+                      }
+                    }
+                  })
+                  if(tgt != -1){
+                    tx = checkpoints[tgt].x
+                    ty = checkpoints[tgt].y
+                    tz = checkpoints[tgt].z
+                  }
                 }else{
                   x1 = jets[sIdx].x
                   y1 = jets[sIdx].y
@@ -526,8 +586,8 @@
                   if(Math.abs(p2-p1)>Math.PI){
                     p1 += p1 < p2 ? Math.PI*2 : -Math.PI*2
                   }
-                  jets[sIdx].rollv += (p1 - p2) / 50
-                  jets[sIdx].overroll += (p1 - p2) / 50
+                  jets[sIdx].rollv += (p1 - p2) / 15
+                  jets[sIdx].overroll += (p1 - p2) / 15
                   
                   
                   d = Math.acos((y2-y1)/(Math.hypot(x2-x1,y2-y1,z2-z1))+.00001) - Math.PI/2
@@ -565,7 +625,7 @@
               jets[sIdx].vy *= d2
               jets[sIdx].vz *= d2
 
-              if(d1 > .0001) for(var m = 3; m--;){
+              if(d1 > .25) for(var m = 3; m--;){
                 switch(m){
                   case 0:
                   case 1:
@@ -591,7 +651,7 @@
                 d = Math.hypot(x,z)
                 x = S(p) * d
                 z = C(p) * d
-                var rgba = m < 2 ? [0,.6,.8,.1] : [.5,.3,.1,.25]
+                var rgba = m < 2 ? [0,.6,.8,.125] : [.5,.3,.1,.33]
                 SpawnSmoke(subShape.x+subShape.ox+x,
                            subShape.y+subShape.oy+y,
                            subShape.z+subShape.oz+z,
@@ -643,12 +703,12 @@
               y = shape.vertices[i+1]
               z = shape.vertices[i+2]
               
-              while(x-jets[camSel].x > G/2) x-=G
-              while(x-jets[camSel].x < -G/2) x+=G
-              while(y-jets[camSel].y > G/2) y-=G
-              while(y-jets[camSel].y < -G/2) y+=G
-              while(z-jets[camSel].z > G/2) z-=G
-              while(z-jets[camSel].z < -G/2) z+=G
+              while(x+renderer.x > G/2) x-=G
+              while(x+renderer.x < -G/2) x+=G
+              while(y+renderer.y > G/2) y-=G
+              while(y+renderer.y < -G/2) y+=G
+              while(z+renderer.z > G/2) z-=G
+              while(z+renderer.z < -G/2) z+=G
               
               shape.vertices[i+0] = x
               shape.vertices[i+1] = y
@@ -664,15 +724,15 @@
                 shape.vertices[i+0] = smoke[idx].x += smoke[idx].vx
                 shape.vertices[i+1] = smoke[idx].y += smoke[idx].vy
                 shape.vertices[i+2] = smoke[idx].z += smoke[idx].vz
-                smoke[idx].life -= .0005
+                smoke[idx].life -= .002
                 ar[cidx+0] = smoke[idx].rgba[0]
                 ar[cidx+1] = smoke[idx].rgba[1]
                 ar[cidx+2] = smoke[idx].rgba[2]
                 ar[cidx+3] = smoke[idx].life ** .66 * smoke[idx].rgba[3]
               }else{
-                shape.vertices[i+0] = 1e5
-                shape.vertices[i+1] = 1e5
-                shape.vertices[i+2] = 1e5
+                shape.vertices[i+0] = 1e6
+                shape.vertices[i+1] = 1e6
+                shape.vertices[i+2] = 1e6
               }
             }
           }
@@ -683,54 +743,152 @@
             renderer.Draw(shape)
           }
         break
-        case 'main':
-          renderer.Draw(shape)
-        break
-        case 'checkpoint':
-          var ls = 1// (.5 + C(t*64)/3)
-          var ctx = Coordinates.Overlay.ctx
-          var c = Coordinates.Overlay.c
-          ctx.textAlign = 'center'
+        case 'flashes':
+          flashes.map(v => v.life -= v.redRate)
+          flashes = flashes.filter(v => v.life > 0)
           shape.shapeData.map((subShape, sIdx) => {
-            if(sIdx < checkpoints.length){
-              x1 = checkpoints[sIdx].x
-              y1 = checkpoints[sIdx].y
-              z1 = checkpoints[sIdx].z
-              var ar = Coordinates.GetShaderCoord(x1,y1,z1,{
-                x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0,
-              },renderer)
-              ctx.font = Math.min(64, (10000/ar[2]))+'px monospace'
-              ctx.fillStyle = '#fff'
-              ctx.strokeStyle = '#000'
-              ctx.lineWidth = 10/(ar[2])
-              //ctx.fillText(sIdx, ar[0], ar[1])
-              
-              jets.map((v,i) => {
-                d = Math.hypot(v.x-x1, v.y-y1, v.z-z1)
-                if(d < 6){
-                  checkpoints = checkpoints.filter((v,i)=>i!=sIdx)
-                }
-              })
-              subShape.x = x1 - subShape.ox
-              subShape.y = y1 - subShape.oy
-              subShape.z = z1 - subShape.oz
-              if(0) for(var i = 0; i < baseCheckpointShape.length; i += 3){
+            subShape.ox = 0
+            subShape.oy = 0
+            subShape.oz = 0
+            if(sIdx < flashes.length){
+              var yaw = Math.atan2(flashes[sIdx].x+renderer.x,
+                                   flashes[sIdx].z+renderer.z)
+              var pitch = -Math.acos((flashes[sIdx].y+renderer.y) /
+                                     (Math.hypot(flashes[sIdx].x+renderer.x,
+                                                 flashes[sIdx].y+renderer.y,
+                                                 flashes[sIdx].z+renderer.z)+.001)) - Math.PI/2
+              for(var i = 0; i < baseFlashShape.length; i += 3){
+                x = baseFlashShape[i+0] * flashes[sIdx].life
+                y = baseFlashShape[i+1] * flashes[sIdx].life
+                z = baseFlashShape[i+2] * flashes[sIdx].life
+                p = Math.atan2(y,z) + pitch
+                d = Math.hypot(y,z)
+                y = S(p) * d
+                z = C(p) * d
+                p = Math.atan2(x,z) + yaw
+                d = Math.hypot(x,z)
+                x = S(p) * d
+                z = C(p) * d
+                x += flashes[sIdx].x
+                y += flashes[sIdx].y
+                z += flashes[sIdx].z
                 var idx = i + shape.stride * sIdx
-                x = baseCheckpointShape[i+0] * ls
-                y = baseCheckpointShape[i+1] * ls
-                z = baseCheckpointShape[i+2] * ls
                 shape.vstate[idx+0] = shape.vertices[idx+0] = x
                 shape.vstate[idx+1] = shape.vertices[idx+1] = y
                 shape.vstate[idx+2] = shape.vertices[idx+2] = z
               }
             }else{
-              subShape.x = 0
-              subShape.y = 0
-              subShape.z = 0
+              for(var i = 0; i < baseFlashShape.length; i += 3){
+                x = baseFlashShape[i+0] * ls
+                y = baseFlashShape[i+1] * ls
+                z = baseFlashShape[i+2] * ls
+                p = Math.atan2(y,z) + pitch
+                d = Math.hypot(y,z)
+                y = S(p) * d
+                z = C(p) * d
+                p = Math.atan2(x,z) + yaw
+                d = Math.hypot(x,z)
+                x = S(p) * d
+                z = C(p) * d
+                x += 1e6
+                y += 1e6
+                z += 1e6
+                var idx = i + shape.stride * sIdx
+                shape.vstate[idx+0] = shape.vertices[idx+0] = x
+                shape.vstate[idx+1] = shape.vertices[idx+1] = y
+                shape.vstate[idx+2] = shape.vertices[idx+2] = z
+              }
             }
           })
           renderer.Draw(shape)
+        break
+        case 'main':
+          renderer.Draw(shape)
+        break
+        case 'checkpoint':
+          var ctx = Coordinates.Overlay.ctx
+          var c = Coordinates.Overlay.c
+          ctx.textAlign = 'center'
           
+          var fs
+          shape.shapeData.map((subShape, sIdx) => {
+            subShape.ox = 0
+            subShape.oy = 0
+            subShape.oz = 0
+            if(sIdx < checkpoints.length){
+              var ls = 1+(.5 + C(t*16+Math.PI*2/checkpoints.length*sIdx)/3)
+              x1 = checkpoints[sIdx].x
+              y1 = checkpoints[sIdx].y
+              z1 = checkpoints[sIdx].z
+              
+              var ar = Coordinates.GetShaderCoord(x1,y1,z1,{
+                x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0,
+              },renderer)
+              ctx.font = (fs=Math.max(12, Math.min(64, (5000/ar[2]))))+'px monospace'
+              ctx.fillStyle = '#8f2'
+              ctx.strokeStyle = '#000'
+              ctx.lineWidth = 3
+              //ctx.strokeText(checkpoints[sIdx].oid, ar[0], ar[1]+fs/2.33)
+              ctx.fillText(checkpoints[sIdx].oid, ar[0], ar[1]+fs/2.33)
+              var yaw = Math.atan2(checkpoints[sIdx].x+renderer.x,
+                                   checkpoints[sIdx].z+renderer.z)
+              var pitch = -Math.acos((checkpoints[sIdx].y+renderer.y) /
+                                     (Math.hypot(checkpoints[sIdx].x+renderer.x,
+                                                 checkpoints[sIdx].y+renderer.y,
+                                                 checkpoints[sIdx].z+renderer.z)+.001)) - Math.PI/2
+              for(var i = 0; i < baseCheckpointShape.length; i += 3){
+                x = baseCheckpointShape[i+0] * ls
+                y = baseCheckpointShape[i+1] * ls
+                z = baseCheckpointShape[i+2] * ls
+                p = Math.atan2(y,z) + pitch
+                d = Math.hypot(y,z)
+                y = S(p) * d
+                z = C(p) * d
+                p = Math.atan2(x,z) + yaw
+                d = Math.hypot(x,z)
+                x = S(p) * d
+                z = C(p) * d
+                x += checkpoints[sIdx].x
+                y += checkpoints[sIdx].y
+                z += checkpoints[sIdx].z
+                var idx = i + shape.stride * sIdx
+                shape.vstate[idx+0] = shape.vertices[idx+0] = x
+                shape.vstate[idx+1] = shape.vertices[idx+1] = y
+                shape.vstate[idx+2] = shape.vertices[idx+2] = z
+              }
+              
+              jets.map((v,i) => {
+                d = Math.hypot(v.x-x1, v.y-y1, v.z-z1)
+                if(d < 6){
+                  SpawnFlash(x1,y1,z1)
+                  checkpoints = checkpoints.filter((v,i)=>i!=sIdx)
+                }
+              })
+            }else{
+              for(var i = 0; i < baseCheckpointShape.length; i += 3){
+                x = baseCheckpointShape[i+0] * ls
+                y = baseCheckpointShape[i+1] * ls
+                z = baseCheckpointShape[i+2] * ls
+                p = Math.atan2(y,z) + pitch
+                d = Math.hypot(y,z)
+                y = S(p) * d
+                z = C(p) * d
+                p = Math.atan2(x,z) + yaw
+                d = Math.hypot(x,z)
+                x = S(p) * d
+                z = C(p) * d
+                x += 1e6
+                y += 1e6
+                z += 1e6
+                var idx = i + shape.stride * sIdx
+                shape.vstate[idx+0] = shape.vertices[idx+0] = x
+                shape.vstate[idx+1] = shape.vertices[idx+1] = y
+                shape.vstate[idx+2] = shape.vertices[idx+2] = z
+              }
+            }
+          })
+
+          renderer.Draw(shape)
           
         break
         case 'terrain':
@@ -746,7 +904,7 @@
           renderer.Draw(shape)
         break
         default:
-          renderer.Draw(shape)
+          //renderer.Draw(shape)
         break
       }
     })
