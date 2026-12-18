@@ -8,6 +8,7 @@
     * fix normals @ wrapped terrain
     * missiles / health / overdrive powerups
     * levels, increase difficulty
+      * add terrains
     * online/multiplayer
     
 -->
@@ -41,12 +42,16 @@
   
   var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid.png'
   //var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
+  //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/ultraclouds1.jpg'
+  //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/treehouses.jpg'
   
   var S = Math.sin
   var C = Math.cos
   var Rn = Math.random
   
   var x, y, z, p, q, d
+  
+  var showHUD = true
   
   Coordinates.AnimationLoop(renderer, 'Draw')
   
@@ -178,6 +183,9 @@
   window.onkeydown = e => {
     console.log(e.keyCode)
     jets[0].keys[e.keyCode] = true
+    if(e.keyCode == 72){
+      showHUD = !showHUD
+    }
   }
 
   window.onkeyup = e => {
@@ -444,7 +452,7 @@
   }
   
   SpawnJet(0,0,0) // human player
-  var initJets = 15
+  var initJets = 10
   var initJetSp = 10
   for(var i = 0; i < initJets; i++) SpawnJet((-initJets/2+.5+i)*initJetSp,5,10)
   
@@ -524,16 +532,18 @@
           shape.shapeData.map((subShape, sIdx) => {
             if(sIdx < jets.length){
             
-              x1 = jets[sIdx].x
-              y1 = jets[sIdx].y
-              z1 = jets[sIdx].z
-              var ar = Coordinates.GetShaderCoord(x1, y1, z1,
-                                     { x: 0, y: 0, z: 0,
-                                     roll: 0, pitch: 0, yaw: 0 },
-                                     renderer)
-              if(ar){
-                var s = Math.max(50, 1000 / (1+ar[2]))
-                ctx.drawImage(enemyMarquis, ar[0]-s/2, ar[1]-s/2,s,s)
+              if(showHUD){
+                x1 = jets[sIdx].x
+                y1 = jets[sIdx].y
+                z1 = jets[sIdx].z
+                var ar = Coordinates.GetShaderCoord(x1, y1, z1,
+                                       { x: 0, y: 0, z: 0,
+                                       roll: 0, pitch: 0, yaw: 0 },
+                                       renderer)
+                if(ar){
+                  var s = Math.max(50, 1000 / (1+ar[2]))
+                  ctx.drawImage(enemyMarquis, ar[0]-s/2, ar[1]-s/2,s,s)
+                }
               }
               if(sIdx){ // AI PLAYERS
                 jets[sIdx].keys[37] = false
@@ -550,27 +560,28 @@
                 if(Rn() < .5) jets[sIdx].keys[20] = true
                 if(Rn() < .05) jets[sIdx].keys[16] = true
                 
-                //jets[sIdx].tgtId = -1
                 var mind = 6e6
                 if(checkpoints.length){
-                  if(checkpoints.length){
-                    checkpoints.map((v, i) => {
-                      //if(i != sIdx){
-                        x2 = v.x
-                        y2 = v.y
-                        z2 = v.z
-                        if(jets[sIdx].tgtId == -1 ||
-                          !jets.filter((q,j)=>j!=sIdx&&v.tgtId==i).length &&
-                          ((d=Math.hypot(x2-x1,y2-y1,z2-z1))<mind)){
-                          mind = d
-                          jets[sIdx].tgtId = i
-                        }
-                      //}
-                    })
-                    if(jets[sIdx].tgtId != -1){
+                  checkpoints.map((v, i) => {
+                    x2 = v.x
+                    y2 = v.y
+                    z2 = v.z
+                    if(jets[sIdx].tgtId == -1 ||
+                      !jets.filter((q,j)=>j!=sIdx&&v.tgtId==i).length &&
+                      ((d=Math.hypot(x2-x1,y2-y1,z2-z1))<mind)){
+                      mind = d
+                      jets[sIdx].tgtId = i
+                    }
+                  })
+                  if(jets[sIdx].tgtId != -1){
+                    if(jets[sIdx].tgtId<checkpoints.length){
                       tx = checkpoints[jets[sIdx].tgtId].x
                       ty = checkpoints[jets[sIdx].tgtId].y
                       tz = checkpoints[jets[sIdx].tgtId].z
+                    }else{
+                      tx = jets[0].x
+                      ty = jets[0].y
+                      tz = jets[0].z
                     }
                   }else{
                     tx = jets[0].x
@@ -709,7 +720,7 @@
           var ar = shape.shader.datasets[0].optionalAttributes[0].value
           smoke = smoke.filter(v=>v.life > 0)
           for(var i = 0; i < shape.vertices.length; i += 3){
-            var G = 100
+            var G = 250
             var j = i/3
             var cidx = j*4
             if(j < 250){
@@ -728,21 +739,21 @@
               shape.vertices[i+1] = y
               shape.vertices[i+2] = z
               
-              ar[cidx+0] = 1
-              ar[cidx+1] = 0
-              ar[cidx+2] = 0
-              ar[cidx+3] = 1
+              ar[cidx+0] = .6
+              ar[cidx+1] = .8
+              ar[cidx+2] = .3
+              ar[cidx+3] = .5
             }else{
               var idx = j - 250
               if(idx < smoke.length){
                 shape.vertices[i+0] = smoke[idx].x += smoke[idx].vx
                 shape.vertices[i+1] = smoke[idx].y += smoke[idx].vy
                 shape.vertices[i+2] = smoke[idx].z += smoke[idx].vz
-                smoke[idx].life -= .002
+                smoke[idx].life -= .0015
                 ar[cidx+0] = smoke[idx].rgba[0]
                 ar[cidx+1] = smoke[idx].rgba[1]
                 ar[cidx+2] = smoke[idx].rgba[2]
-                ar[cidx+3] = smoke[idx].life ** .66 * smoke[idx].rgba[3]
+                ar[cidx+3] = smoke[idx].life ** .5 * smoke[idx].rgba[3]
               }else{
                 shape.vertices[i+0] = 1e5
                 shape.vertices[i+1] = 1e5
@@ -833,15 +844,17 @@
               y1 = checkpoints[sIdx].y
               z1 = checkpoints[sIdx].z
               
-              var ar = Coordinates.GetShaderCoord(x1,y1,z1,{
-                x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0,
-              },renderer)
-              ctx.font = (fs=Math.max(12, Math.min(64, (5000/ar[2]))))+'px monospace'
-              ctx.fillStyle = '#8f2'
-              ctx.strokeStyle = '#000'
-              ctx.lineWidth = 3
-              //ctx.strokeText(checkpoints[sIdx].oid, ar[0], ar[1]+fs/2.33)
-              ctx.fillText(checkpoints[sIdx].oid, ar[0], ar[1]+fs/2.33)
+              if(showHUD){
+                var ar = Coordinates.GetShaderCoord(x1,y1,z1,{
+                  x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0,
+                },renderer)
+                ctx.font = (fs=Math.max(12, Math.min(64, (5000/ar[2]))))+'px monospace'
+                ctx.fillStyle = '#8f2'
+                ctx.strokeStyle = '#000'
+                ctx.lineWidth = 3
+                //ctx.strokeText(checkpoints[sIdx].oid, ar[0], ar[1]+fs/2.33)
+                ctx.fillText(checkpoints[sIdx].oid, ar[0], ar[1]+fs/2.33)
+              }
               var yaw = Math.atan2(checkpoints[sIdx].x+renderer.x,
                                    checkpoints[sIdx].z+renderer.z)
               var pitch = -Math.acos((checkpoints[sIdx].y+renderer.y) /
@@ -920,6 +933,76 @@
         break
       }
     })
+    
+    if(showHUD){
+      // the two required points for `CurveTo`
+      var a = []
+      checkpoints.map((v,i) => {
+        var d_ = Math.round(Math.hypot(v.x - jets[camSel].x,
+                                       v.y - jets[camSel].y,
+                                       v.z - jets[camSel].z)*1)/1
+        var ar = Coordinates.GetShaderCoord(v.x,v.y,v.z,{
+          x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0}, renderer)
+        if(ar){
+          a.push({ d_, i })
+        }
+      })
+      var checkpointDistancesToShow = 6
+      a.sort((a,b) => a.d_ - b.d_ )
+      ctx.fillStyle = '#ff12'
+      ctx.fillRect(36, 130, 90, 50*checkpointDistancesToShow)
+      ctx.lineWidth = 2
+      ctx.strokeStyle = '#408a'
+      ctx.strokeRect(36, 130, 90, 50*checkpointDistancesToShow)
+      ctx.font = '24px monospace'
+      ctx.fillStyle = '#ff0'
+      ctx.textAlign = 'left'
+      ctx.fillText('nearest', 20, 76)
+      ctx.fillText('targets', 20, 100)
+      ctx.fillStyle = '#884c'
+      ctx.font = '18px monospace'
+      ctx.fillText('distance', 40, 150)
+      ctx.font = '24px monospace'
+      checkpoints.map((q, j) => {
+        if(j<checkpointDistancesToShow && j<a.length){
+          var i = a[j].i
+          var v = checkpoints[i]
+          var x1 = 1
+          var y1 = 9/(22) * (j+.5) + 1.2
+          var ar = Coordinates.GetShaderCoord(v.x,v.y,v.z,{
+            x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0}, renderer)
+          if(ar){
+            var x2 = ar[0] / 120
+            var y2 = ar[1] / 120
+            //if(x2 > 8) x1 = 16-x1
+            var geometryData = [ [x1,y1], [x2,y2] ]
+            Coordinates.CurveTo(renderer, {
+              geometryData: [geometryData],
+              steps: 50,
+              alignment: 'horizontal',
+              omitShape: true
+            }).then(res => {
+              ctx.fillStyle = '#fff8'
+              ctx.textAlign = 'left'
+              ctx.strokeStyle = '#0008'
+              ctx.lineWidth = 3
+              ctx.strokeText(a[j].d_, x1*120-64, y1*120+6)
+              ctx.fillText(a[j].d_, x1*120-64, y1*120+6)
+              ctx.beginPath()
+              res.map(v => {
+                ctx.lineTo(v[0]*120, v[1]*120)
+              })
+              ctx.strokeStyle = j ? '#f083' : '#3f4'
+              ctx.lineWidth = 4
+              ctx.stroke()
+              ctx.strokeStyle = '#ff0'
+              ctx.lineWidth = 1
+              ctx.stroke()
+            })
+          }
+        }
+      })
+    }
   }
   
 </script>
