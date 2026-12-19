@@ -29,8 +29,8 @@
 <script type="module">
 
   import * as Coordinates from
-  "https://srmcgann.github.io/Coordinates/coordinates.min.js"
   //"http://localhost/coordinates.js"
+  "https://srmcgann.github.io/Coordinates/coordinates.min.js"
 
   var rendererOptions = {
     ambientLight: .5, margin: 0,
@@ -452,7 +452,7 @@
   }
   
   SpawnJet(0,0,0) // human player
-  var initJets = 10
+  var initJets = 3
   var initJetSp = 10
   for(var i = 0; i < initJets; i++) SpawnJet((-initJets/2+.5+i)*initJetSp,5,10)
   
@@ -926,7 +926,7 @@
             if(jets[camSel].z-z>tbr*tsp/2)subShape.z += tbr*tsp/1
             if(jets[camSel].z-z<-tbr*tsp/2)subShape.z -= tbr*tsp/1
           })
-          renderer.Draw(shape)
+          //renderer.Draw(shape)
         break
         default:
           //renderer.Draw(shape)
@@ -935,7 +935,6 @@
     })
     
     if(showHUD){
-      // the two required points for `CurveTo`
       var a = []
       checkpoints.map((v,i) => {
         var d_ = Math.round(Math.hypot(v.x - jets[camSel].x,
@@ -947,7 +946,7 @@
           a.push({ d_, i })
         }
       })
-      var checkpointDistancesToShow = 6
+      var checkpointDistancesToShow = 3
       a.sort((a,b) => a.d_ - b.d_ )
       ctx.fillStyle = '#ff12'
       ctx.fillRect(36, 130, 90, 50*checkpointDistancesToShow)
@@ -992,11 +991,11 @@
               res.map(v => {
                 ctx.lineTo(v[0]*120, v[1]*120)
               })
-              ctx.strokeStyle = j ? '#f083' : '#3f4'
-              ctx.lineWidth = 4
+              ctx.strokeStyle = `hsla(${100-100/(checkpointDistancesToShow-1)*j},99%,50%,${.2*(j?.5:1)})`
+              ctx.lineWidth = 8
               ctx.stroke()
-              ctx.strokeStyle = '#ff0'
-              ctx.lineWidth = 1
+              ctx.strokeStyle = `hsla(${100-100/(checkpointDistancesToShow-1)*j},99%,60%,${.6*(j?.5:1)})`
+              ctx.lineWidth = 2
               ctx.stroke()
             })
           }
