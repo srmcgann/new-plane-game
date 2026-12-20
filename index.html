@@ -40,7 +40,8 @@
   var ctx = Coordinates.Overlay.ctx
   var c = Coordinates.Overlay.c
   
-  var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid.png'
+  var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid_black_floor.png'
+  //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/brutalism1.jpg'
   //var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
   //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/ultraclouds1.jpg'
   //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/treehouses.jpg'
@@ -91,28 +92,6 @@
     } },
   ]
   var flashShader = await Coordinates.BasicShader(renderer, shaderOptions)
-
-  var shaderOptions = [
-    {lighting: {type: 'ambientLight', value: .6}},
-    { uniform: {
-      type: 'phong',
-      value: .5,
-      flatShading: true,
-    } },
-    { uniform: {
-      type: 'reflection',
-      map: refTexture,
-      enabled: true,
-      value: .1
-    } },
-    { uniform: {
-      type: 'refraction2',
-      angleOfRefraction: -.1,
-      map: refTexture,
-      value: .3
-    } },
-  ]
-  var terrainShader = await Coordinates.BasicShader(renderer, shaderOptions)
 
   var shaderOptions = [
     {lighting: {type: 'ambientLight', value: .5}},
@@ -282,12 +261,13 @@
     shapes.push(geometry)
     await backgroundShader.ConnectGeometry(geometry)
   })  
+
   
   var pointArray = []
-  var tcl = 6
+  var tcl = 5
   var trw = 1
-  var tbr = 6
-  var tsp = 100
+  var tbr = 5
+  var tsp = 300
   Array(tcl*trw*tbr).fill().map((v, i) => {
     x = ((i%tcl)-tcl/2 + .5) * tsp
     y = (((i/tcl|0)%trw)-trw/2 + .5) * tsp
@@ -300,18 +280,78 @@
     map: 'https://srmcgann.github.io/new-plane-game/terrain%201.png',
     name: 'terrain',
     scaleX: 20/.4,
-    scaleY: 20/.4,
+    scaleY: 20/.8,
     scaleZ: 20/.4,
     colorMix: 0,
-    y: -10,
+    y: -16,
   }
-  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+  var terrainShader  
+  if(0) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
     Coordinates.ShapeFromArray(geometry, pointArray).then( async res => {
+      var alphas = []
+      res.cullFace = 'front'
+      res.alpha = .9
+      res.disableDepthTest = false
+      Array(res.vertices.length/3).fill().map((v, i) => {
+        //var rgb   = Coordinates.HSVToRGB(360/res.vertices.length/3*i, 1, 1)
+        //var red   = rgb[0] / 256
+        //var green = rgb[1] / 256
+        //var blue  = rgb[2] / 256
+        alphas.push(1)
+      })
+      var shaderOptions = [
+        { attribute: {
+          type: 'custom',
+          enabled: true,
+          value: alphas,
+          name: 'customAlpha',
+          stride: 1,
+          dataType: renderer.ctx.FLOAT,
+          vertDeclaration: `
+            attribute float customAlpha;
+            varying float attribAlpha;
+          `,
+          vertCode:        `
+            attribAlpha = customAlpha;
+          `,
+          fragDeclaration: `
+            varying float attribAlpha;
+          `,
+          fragCode: `
+            bMix = attribAlpha;
+            //cMix = 0.0;
+            sMix = attribAlpha;
+            //addInColor = attribCols2;
+          `,
+        }},
+        {lighting: {type: 'ambientLight', value: .3}},
+        { uniform: {
+          type: 'phong',
+          value: .5,
+          //flatShading: true,
+        } },
+        { uniform: {
+          type: 'reflection',
+          map: refTexture,
+          enabled: false,
+          value: .1
+        } },
+        { uniform: {
+          type: 'refraction2',
+          angleOfRefraction: -.1,
+          enabled: false,
+          map: refTexture,
+          value: .3
+        } },
+      ]
+      terrainShader = await Coordinates.BasicShader(renderer, shaderOptions)
+    
       shapes.push(res)
       await terrainShader.ConnectGeometry(res)
     })
   })  
   
+
   var geometryData = []
   var G = 5e3
   Array(iPc).fill().map((v, i) => {
@@ -321,7 +361,7 @@
     shapeType: 'particles',
     name: 'particles',
     geometryData,
-    size: 2,
+    size: 5,
     disableDepthTest: true,
     color: 0xffffff,
     alpha: 1,
@@ -333,7 +373,7 @@
   })  
   
   var pointArray = []
-  var iJc = 16
+  var iJc = 10
   Array(iJc).fill().map((v, i) => {
     pointArray.push([1e5, 1e5, 1e5])
   })
@@ -384,12 +424,12 @@
   })
   var geoOptions = {
     shapeType: 'rect',
-    map: 'https://srmcgann.github.io/Coordinates/resources/stars/star4.png',
+    map: 'https://srmcgann.github.io/Coordinates/resources/stars/star8.png',
     name: 'flashes',
     subs: 3,
     alpha: .9,
     disableDepthTest: true,
-    size: 20,
+    size: 100,
     colorMix: 0,
   }
   if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
@@ -402,7 +442,7 @@
   
   var baseCheckpointShape
   var pointArray = []
-  var iSpritec = 100
+  var iSpritec = 50
   var tsp = 100
   Array(iSpritec).fill().map((v, i) => {
     pointArray.push([1e5,1e5,1e5])
@@ -414,7 +454,7 @@
     subs: 3,
     alpha: .9,
     disableDepthTest: true,
-    size: 20,
+    size: 100,
     colorMix: 0,
   }
   if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
@@ -431,12 +471,12 @@
   }
   
   var flashes = []
-  const SpawnFlash= (x,y,z, size= 2, redRate = .1) => {
+  const SpawnFlash= (x,y,z, size= 3, redRate = .05) => {
     flashes.push({ x,y,z, life: size, redRate })
   }
   
   var ls = 1e3
-  for(var i = 99; i--;) SpawnCheckpoint((Rn()-.5) * ls, 100 + Rn() * ls, 200 + Rn() * ls)
+  for(var i = 50; i--;) SpawnCheckpoint((Rn()-.5) * ls, 100 + Rn() * ls, 200 + Rn() * ls)
   
   var jets = []
   var keyTimerInterval = .1
@@ -486,7 +526,7 @@
   
   var camSel = 0
   var minVel = 0
-  var maxVel = 3
+  var maxVel = 8
   window.Draw = () => {
     var t = renderer.frameCount / 60
     renderer.Clear()
@@ -848,11 +888,11 @@
                 var ar = Coordinates.GetShaderCoord(x1,y1,z1,{
                   x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0,
                 },renderer)
-                ctx.font = (fs=Math.max(12, Math.min(64, (5000/ar[2]))))+'px monospace'
+                ctx.font = (fs=Math.max(16, Math.min(64, (5000/ar[2]))))+'px monospace'
                 ctx.fillStyle = '#8f2'
                 ctx.strokeStyle = '#000'
                 ctx.lineWidth = 3
-                //ctx.strokeText(checkpoints[sIdx].oid, ar[0], ar[1]+fs/2.33)
+                ctx.strokeText(checkpoints[sIdx].oid, ar[0], ar[1]+fs/2.33)
                 ctx.fillText(checkpoints[sIdx].oid, ar[0], ar[1]+fs/2.33)
               }
               var yaw = Math.atan2(checkpoints[sIdx].x+renderer.x,
@@ -884,7 +924,7 @@
               
               jets.map((v,i) => {
                 d = Math.hypot(v.x-x1, v.y-y1, v.z-z1)
-                if(d < 6){
+                if(d < 12){
                   SpawnFlash(x1,y1,z1)
                   checkpoints = checkpoints.filter((v,i)=>i!=sIdx)
                 }
@@ -926,7 +966,21 @@
             if(jets[camSel].z-z>tbr*tsp/2)subShape.z += tbr*tsp/1
             if(jets[camSel].z-z<-tbr*tsp/2)subShape.z -= tbr*tsp/1
           })
-          //renderer.Draw(shape)
+          var ar = terrainShader.datasets[0].optionalAttributes[0].value
+          for(var i = 0; i < ar.length; i += 1){
+            var idx = i*3
+            x = shape.vertices[idx+0]
+            y = shape.vertices[idx+1]
+            z = shape.vertices[idx+2]
+            //ar[i+0] = //1
+            //ar[i+1] = //0
+            //ar[i+2] = //0
+            ar[i] = 1 / (1+Math.hypot(x+renderer.x,
+                                        //y+renderer.y,
+                                        z+renderer.z)**8/6e17)
+          }
+          //shape.colorMix = 0
+          renderer.Draw(shape)
         break
         default:
           //renderer.Draw(shape)
@@ -946,13 +1000,13 @@
           a.push({ d_, i })
         }
       })
-      var checkpointDistancesToShow = 3
+      var checkpointDistancesToShow = 15
       a.sort((a,b) => a.d_ - b.d_ )
       ctx.fillStyle = '#ff12'
-      ctx.fillRect(36, 130, 90, 50*checkpointDistancesToShow)
+      ctx.fillRect(36, 130, 90, 52*checkpointDistancesToShow)
       ctx.lineWidth = 2
       ctx.strokeStyle = '#408a'
-      ctx.strokeRect(36, 130, 90, 50*checkpointDistancesToShow)
+      ctx.strokeRect(36, 130, 90, 52*checkpointDistancesToShow)
       ctx.font = '24px monospace'
       ctx.fillStyle = '#ff0'
       ctx.textAlign = 'left'
