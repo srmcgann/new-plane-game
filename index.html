@@ -40,11 +40,11 @@
   var ctx = Coordinates.Overlay.ctx
   var c = Coordinates.Overlay.c
   
-  var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid_black_floor.png'
+  //var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid_black_floor.png'
   //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/brutalism1.jpg'
   //var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
   //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/ultraclouds1.jpg'
-  //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/treehouses.jpg'
+  var refTexture = 'https://srmcgann.github.io/Coordinates/resources/callibration equirectangular image.png'
   
   var S = Math.sin
   var C = Math.cos
@@ -115,7 +115,7 @@
   var thrusterShader = await Coordinates.BasicShader(renderer, shaderOptions)
 
   var colors = []
-  var iPc = 1e4
+  var iPc = 5e3
   Array(iPc).fill().map((v, i) => {
     var rgb   = Coordinates.HSVToRGB(360/iPc*i, 1, 1)
     var red   = rgb[0] / 256
@@ -361,7 +361,7 @@
     shapeType: 'particles',
     name: 'particles',
     geometryData,
-    size: 5,
+    size: 3,
     disableDepthTest: true,
     color: 0xffffff,
     alpha: 1,
@@ -373,7 +373,7 @@
   })  
   
   var pointArray = []
-  var iJc = 10
+  var iJc = 5
   Array(iJc).fill().map((v, i) => {
     pointArray.push([1e5, 1e5, 1e5])
   })
@@ -442,7 +442,7 @@
   
   var baseCheckpointShape
   var pointArray = []
-  var iSpritec = 50
+  var iSpritec = 25
   var tsp = 100
   Array(iSpritec).fill().map((v, i) => {
     pointArray.push([1e5,1e5,1e5])
@@ -476,7 +476,7 @@
   }
   
   var ls = 1e3
-  for(var i = 50; i--;) SpawnCheckpoint((Rn()-.5) * ls, 100 + Rn() * ls, 200 + Rn() * ls)
+  for(var i = iSpritec; i--;) SpawnCheckpoint((Rn()-.5) * ls, 100 + Rn() * ls, 200 + Rn() * ls)
   
   var jets = []
   var keyTimerInterval = .1
@@ -789,11 +789,11 @@
                 shape.vertices[i+0] = smoke[idx].x += smoke[idx].vx
                 shape.vertices[i+1] = smoke[idx].y += smoke[idx].vy
                 shape.vertices[i+2] = smoke[idx].z += smoke[idx].vz
-                smoke[idx].life -= .0015
+                smoke[idx].life -= .0033
                 ar[cidx+0] = smoke[idx].rgba[0]
                 ar[cidx+1] = smoke[idx].rgba[1]
                 ar[cidx+2] = smoke[idx].rgba[2]
-                ar[cidx+3] = smoke[idx].life ** .5 * smoke[idx].rgba[3]
+                ar[cidx+3] = smoke[idx].life ** .75 * smoke[idx].rgba[3]
               }else{
                 shape.vertices[i+0] = 1e5
                 shape.vertices[i+1] = 1e5
@@ -1000,7 +1000,7 @@
           a.push({ d_, i })
         }
       })
-      var checkpointDistancesToShow = 15
+      var checkpointDistancesToShow = 3
       a.sort((a,b) => a.d_ - b.d_ )
       ctx.fillStyle = '#ff12'
       ctx.fillRect(36, 130, 90, 52*checkpointDistancesToShow)
