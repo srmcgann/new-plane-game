@@ -39,12 +39,14 @@
   var renderer = await Coordinates.Renderer(rendererOptions)
   var ctx = Coordinates.Overlay.ctx
   var c = Coordinates.Overlay.c
+  var w = c.width
+  var h = c.height
   
   //var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid_black_floor.png'
   //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/brutalism1.jpg'
   //var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
   //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/ultraclouds1.jpg'
-  var refTexture = 'https://srmcgann.github.io/Coordinates/resources/callibration equirectangular image.png'
+  var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
   
   var S = Math.sin
   var C = Math.cos
@@ -56,10 +58,10 @@
   
   Coordinates.AnimationLoop(renderer, 'Draw')
   
-  var enemyMarquis = new Image()
+  var jeMarquis = new Image()
   var url = 'https://srmcgann.github.io/new-plane-game/enemy_marquis.png'
   fetch(url).then(res=>res.blob()).then(data => {
-    enemyMarquis.src = URL.createObjectURL(data)
+    jeMarquis.src = URL.createObjectURL(data)
   })
   
 
@@ -257,7 +259,7 @@
     size: 1e4,
     colorMix: 0,
   }
-  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+  if(0) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
     shapes.push(geometry)
     await backgroundShader.ConnectGeometry(geometry)
   })  
@@ -442,7 +444,7 @@
   
   var baseCheckpointShape
   var pointArray = []
-  var iSpritec = 25
+  var iSpritec = 3
   var tsp = 100
   Array(iSpritec).fill().map((v, i) => {
     pointArray.push([1e5,1e5,1e5])
@@ -492,7 +494,7 @@
   }
   
   SpawnJet(0,0,0) // human player
-  var initJets = 3
+  var initJets = 1
   var initJetSp = 10
   for(var i = 0; i < initJets; i++) SpawnJet((-initJets/2+.5+i)*initJetSp,5,10)
   
@@ -582,7 +584,40 @@
                                        renderer)
                 if(ar){
                   var s = Math.max(50, 1000 / (1+ar[2]))
-                  ctx.drawImage(enemyMarquis, ar[0]-s/2, ar[1]-s/2,s,s)
+                  ctx.drawImage(jeMarquis, ar[0]-s/2, ar[1]-s/2,s,s)
+                  ctx.beginPath()
+                  var ls = s/2
+                  ctx.lineTo(ar[0]+ls*(ar[0]<w/2?1:-1),
+                             ar[1]+ls*(ar[1]<h/2?1:-1))
+                  ctx.lineTo(ar[0]+ls*1.5*(ar[0]<w/2?1:-1),
+                             ar[1]+ls*1.5*(ar[1]<h/2?1:-1))
+                  ctx.lineTo(ar[0]+ls*1.75*(ar[0]<w/2?1:-1),
+                             ar[1]+ls*1.5*(ar[1]<h/2?1:-1))
+                  ctx.lineWidth = 10
+                  ctx.strokeStyle = '#f044'
+                  ctx.stroke()
+                  ctx.lineWidth /= 3
+                  ctx.strokeStyle = '#f04'
+                  ctx.stroke()
+                  ctx.strokeRect(ar[0]+ls*1.75*(ar[0]<w/2?1:-1),
+                             ar[1]+ls*1.5*(ar[1]<h/2?1:-1),
+                             ls*2*(ar[0]<w/2?1:-1),
+                             ls*1*(ar[1]<h/2?1:-1))
+                  ctx.fillStyle = '#401c'
+                  ctx.fillRect(ar[0]+ls*1.75*(ar[0]<w/2?1:-1),
+                             ar[1]+ls*1.5*(ar[1]<h/2?1:-1),
+                             ls*2*(ar[0]<w/2?1:-1),
+                             ls*1*(ar[1]<h/2?1:-1))
+                  ctx.font = (s/4)+'px monospace'
+                  ctx.fillStyle = '#fff'
+                  var x1 = ar[0]+ls*1.75*(ar[0]<w/2?1:-1)
+                  var y1 = ar[1]+ls*1.5*(ar[1]<h/2?1:-1)
+                  var x2 = x1 + ls*2*(ar[0]<w/2?1:-1)
+                  var y2 = y1 + ls*1*(ar[1]<h/2?1:-1)
+                  x = x1 < x2 ? x1 : x2
+                  y = (y1 < y2 ? y1 : y1) + (ar[1]<h/2 ? s/4 : -ls+s/3)
+                  ctx.textAlign = 'left'//ar[0]>w/2 ? 'left' : 'right'
+                  ctx.fillText(123, x, y)
                 }
               }
               if(sIdx){ // AI PLAYERS
@@ -789,11 +824,11 @@
                 shape.vertices[i+0] = smoke[idx].x += smoke[idx].vx
                 shape.vertices[i+1] = smoke[idx].y += smoke[idx].vy
                 shape.vertices[i+2] = smoke[idx].z += smoke[idx].vz
-                smoke[idx].life -= .0033
+                smoke[idx].life -= .001
                 ar[cidx+0] = smoke[idx].rgba[0]
                 ar[cidx+1] = smoke[idx].rgba[1]
                 ar[cidx+2] = smoke[idx].rgba[2]
-                ar[cidx+3] = smoke[idx].life ** .75 * smoke[idx].rgba[3]
+                ar[cidx+3] = smoke[idx].life ** .5 * smoke[idx].rgba[3]
               }else{
                 shape.vertices[i+0] = 1e5
                 shape.vertices[i+1] = 1e5
