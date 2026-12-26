@@ -1,11 +1,12 @@
 <!--
   to do
+    ✔ rangefinder / HUD
+    ✔ fix normals @ wrapped terrain
+    ✔ thruster reshapes with acceleration
     * scores
-    * rangefinder / HUD
+    * pause/unpause
     * collisions
     * sounds, mute button
-    * thruster reshapes with acceleration
-    * fix normals @ wrapped terrain
     * missiles / health / overdrive powerups
     * levels, increase difficulty
       * add terrains
@@ -55,6 +56,7 @@
   var x, y, z, p, q, d
   
   var showHUD = true
+  var showSmoke = false
   
   Coordinates.AnimationLoop(renderer, 'Draw')
   
@@ -170,7 +172,10 @@
   }
 
   window.onkeyup = e => {
-    if(typeof jets == 'object') jets[0].keys[e.keyCode] = false
+    if(typeof jets == 'object') {
+      jets[0].keys[e.keyCode] = false
+      jets[0].keyTimers[e.keyCode] = false
+    }
   }
   
   var rollv = .025
@@ -231,6 +236,10 @@
             jets[pid].rollv -= rollv * flip 
             jets[pid].overroll -= rollv * flip
           break
+          case 76:
+            jets[pid].keyTimers[key] = renderer.frameCount / 60 + keyTimerInterval
+            showSmoke = !showSmoke
+          break
           case 38:
             jets[pid].pitchv -= pitchv
             jets[pid].overpitch -= pitchv
@@ -259,7 +268,7 @@
     size: 1e4,
     colorMix: 0,
   }
-  if(0) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
     shapes.push(geometry)
     await backgroundShader.ConnectGeometry(geometry)
   })  
@@ -398,6 +407,7 @@
     })
   })
   
+  var thrusterBaseShape
   var geoOptions = {
     shapeType: 'obj',
     url: 'https://srmcgann.github.io/objs3/newjet/thruster.obj',
@@ -406,12 +416,13 @@
     rotationMode: 2,
     alpha: .9,
     disableDepthTest: true,
-    scaleX: 1,
-    scaleY: 1,
-    scaleZ: 1,
+    //scaleX: 1,
+    //scaleY: 1,
+    //scaleZ: 1,
     colorMix: 0,
   }
   await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+    thrusterBaseShape = structuredClone(geometry.vertices)
     Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
       shapes.push(res)
       await thrusterShader.ConnectGeometry(res)
@@ -481,12 +492,13 @@
   for(var i = iSpritec; i--;) SpawnCheckpoint((Rn()-.5) * ls, 100 + Rn() * ls, 200 + Rn() * ls)
   
   var jets = []
-  var keyTimerInterval = .1
+  var keyTimerInterval = .5
   const SpawnJet = (x, y, z) => {
     jets.push({ x, y, z, vx: 0, vy: 0, vz: 0,
                 overpitch: 0, overroll: 0,
                 rollv: 0, pitchv: 0, yawv: 0,
                 roll: 0, pitch: 0, yaw: 0,
+                velocity: 0,
                 keys: Array(256).fill(false),
                 keyTimers: Array(256).fill(0),
                 tgtId: -1,
@@ -499,7 +511,7 @@
   for(var i = 0; i < initJets; i++) SpawnJet((-initJets/2+.5+i)*initJetSp,5,10)
   
   var smoke = []
-  var iSmokev = .001
+  var iSmokev = .002
   const SpawnSmoke = (x1, y1, z1, x2, y2, z2, rgba) => {
     var d = 1+Math.hypot(x2-x1, y2-y1, z2-z1)/10 | 0
     for(var i = 0; i < d; i++){
@@ -573,7 +585,9 @@
           var thrusterShape = shapes.filter(v=>v.name=='thruster')[0]
           shape.shapeData.map((subShape, sIdx) => {
             if(sIdx < jets.length){
-            
+              jets[sIdx].velocity = Math.hypot(jets[sIdx].vx,
+                                               jets[sIdx].vy,
+                                               jets[sIdx].vz)
               if(showHUD){
                 x1 = jets[sIdx].x
                 y1 = jets[sIdx].y
@@ -772,6 +786,20 @@
               jets[sIdx].y += jets[sIdx].vy
               jets[sIdx].z += jets[sIdx].vz
               if(jets[sIdx].thrusting){
+
+                for(var i = 0; i < thrusterShape.vertices.length; i+=3){
+                  var idx = i + thrusterShape.stride * sIdx
+                  x = thrusterBaseShape[i+0]
+                  y = thrusterBaseShape[i+1]
+                  z = (thrusterBaseShape[i+2] + 1.3) * (jets[sIdx].velocity / 3 + C(t*32*C(t*8))/6+.125)
+                  thrusterShape.vertices[idx+0] =
+                    thrusterShape.vstate[idx+0] = x + subShape.ox
+                  thrusterShape.vertices[idx+1] = 
+                    thrusterShape.vstate[idx+1] = y + subShape.oy
+                  thrusterShape.vertices[idx+2] = 
+                    thrusterShape.vstate[idx+2] = z + subShape.oz - 1.3
+                }
+
                 thrusterShape.shapeData[sIdx].x = subShape.x
                 thrusterShape.shapeData[sIdx].y = subShape.y
                 thrusterShape.shapeData[sIdx].z = subShape.z
@@ -836,7 +864,9 @@
               }
             }
           }
-          renderer.Draw(shape)
+          if(showSmoke){
+            renderer.Draw(shape)
+          }
         break
         case 'thruster':
           if(jets.filter(v=>v.thrusting).length){
