@@ -178,9 +178,9 @@
     }
   }
   
-  var rollv = .05
-  var pitchv = .06
-  var yawv = .02
+  var rollv = .1
+  var pitchv = .1
+  var yawv = .05
   var accel = .05
   const DoKeys = pid => {
   
@@ -365,7 +365,7 @@
 
   var pointArray = []
   var initJets = 3   // enemy jets - human
-  var initCheckpoints = 1000
+  var initCheckpoints = 200
   Array(initJets+1).fill().map((v, i) => {
     pointArray.push([1e5, 1e5, 1e5])
   })
@@ -491,9 +491,9 @@
   var ls = 1e3
   for(var i = initCheckpoints; i--;) {
     //SpawnCheckpoint((Rn()-.5) * ls, 100 + Rn() * ls, 200 + Rn() * ls)
-    x = S(p=Math.PI*2/initCheckpoints*i*1*8) * 100
+    x = S(p=Math.PI*2/initCheckpoints*i*1*1) * 100
     y = C(p) * 100
-    z = 100+i
+    z = 200//+i*10
     SpawnCheckpoint(x, y, z)
   }
   var jets = []
@@ -547,7 +547,7 @@
   
   var camSel = 0
   var minVel = 0
-  var maxVel = 8
+  var maxVel = 50
   window.Draw = () => {
     var t = renderer.frameCount / 60
     renderer.Clear()
@@ -669,7 +669,7 @@ score ${jets[sIdx].score}
                 if(Rn() < .01) jets[sIdx].keys[40] = true
                 
                 if(Rn() < .5) jets[sIdx].keys[20] = true
-                if(Rn() < .05) jets[sIdx].keys[16] = true
+                if(Rn() < .2) jets[sIdx].keys[16] = true
                 
                 var mind = 6e6
                 if(checkpoints.length){
@@ -801,11 +801,11 @@ score ${jets[sIdx].score}
               }
 
               var flip = jets[sIdx].pitch > Math.PI/2 || jets[sIdx] < -Math.PI/2 ? -1 : 1
-              subShape.roll = (jets[sIdx].roll = (jets[sIdx].rollv /= 1.05)/5) + (jets[sIdx].overroll/=1.05)*1.5 * flip
+              subShape.roll = (jets[sIdx].roll = (jets[sIdx].rollv /= 1.15)/5) + (jets[sIdx].overroll/=1.15)*.25 * flip
               //jets[sIdx].pitch = subShape.pitch = jets[sIdx].pitchv /= 1.1
               subShape.yaw = jets[sIdx].yaw += jets[sIdx].rollv / 10
               jets[sIdx].yawv /= 1.1
-              subShape.pitch = (jets[sIdx].pitch += (jets[sIdx].pitchv /= 1.05) / 20) + (jets[sIdx].overpitch/=1.05)*.8
+              subShape.pitch = (jets[sIdx].pitch += (jets[sIdx].pitchv /= 1.15) / 20) + (jets[sIdx].overpitch/=1.15)*.2
               
               jets[sIdx].x += jets[sIdx].vx
               jets[sIdx].y += jets[sIdx].vy
@@ -1093,7 +1093,7 @@ score ${jets[sIdx].score}
           a.push({ d_, i })
         }
       })
-      var checkpointDistancesToShow = 10
+      var checkpointDistancesToShow = Math.min(16, checkpoints.length)
       a.sort((a,b) => a.d_ - b.d_ )
       ctx.fillStyle = '#ff12'
       ctx.fillRect(36, 130, 90, 52*checkpointDistancesToShow)
