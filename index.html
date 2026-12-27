@@ -268,7 +268,7 @@
     size: 1e4,
     colorMix: 0,
   }
-  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+  if(0) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
     shapes.push(geometry)
     await backgroundShader.ConnectGeometry(geometry)
   })  
@@ -297,7 +297,7 @@
     y: -16,
   }
   var terrainShader  
-  if(0) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
     Coordinates.ShapeFromArray(geometry, pointArray).then( async res => {
       var alphas = []
       res.cullFace = 'front'
@@ -365,8 +365,9 @@
 
 
   var pointArray = []
-  var iJc = 5
-  Array(iJc).fill().map((v, i) => {
+  var initJets = 5
+  var initCheckpoints = 10
+  Array(initJets+1).fill().map((v, i) => {
     pointArray.push([1e5, 1e5, 1e5])
   })
   
@@ -456,9 +457,8 @@
   
   var baseCheckpointShape
   var pointArray = []
-  var iSpritec = 50
   var tsp = 100
-  Array(iSpritec).fill().map((v, i) => {
+  Array(initCheckpoints).fill().map((v, i) => {
     pointArray.push([1e5,1e5,1e5])
   })
   var geoOptions = {
@@ -490,11 +490,11 @@
   }
   
   var ls = 1e3
-  for(var i = iSpritec; i--;) {
+  for(var i = initCheckpoints; i--;) {
     //SpawnCheckpoint((Rn()-.5) * ls, 100 + Rn() * ls, 200 + Rn() * ls)
-    x = S(p=Math.PI*2/iSpritec*i*3) * 100
-    y = C(p) * 100
-    z = 100+i*40
+    x = S(p=Math.PI*2/initCheckpoints*i*1) * 200
+    y = C(p) * 200
+    z = 200 //100+i*40
     SpawnCheckpoint(x, y, z)
   }
   var jets = []
@@ -512,7 +512,6 @@
   }
   
   SpawnJet(0,0,0, 'human') // human player
-  var initJets = 10
   var initJetSp = 10
   for(var i = 0; i < initJets; i++) SpawnJet((-initJets/2+.5+i)*initJetSp,5,10, `AI ${i+1}`)
   
@@ -869,7 +868,7 @@ score ${jets[sIdx].score}
               ar[cidx+0] = .6
               ar[cidx+1] = .8
               ar[cidx+2] = .3
-              ar[cidx+3] = .25
+              ar[cidx+3] = 1
             }else{
               var idx = j - 250
               if(idx < smoke.length){
@@ -1123,7 +1122,7 @@ score ${jets[sIdx].score}
             var geometryData = [ [x1,y1], [x2,y2] ]
             Coordinates.CurveTo(renderer, {
               geometryData: [geometryData],
-              steps: 50,
+              steps: 10,
               alignment: 'horizontal',
               omitShape: true
             }).then(res => {
@@ -1157,7 +1156,6 @@ score ${jets[sIdx].score}
       
       
       var a = []
-      var jetDistancesToShow = 3
       jets.map((v,i) => {
         var d_ = Math.round(Math.hypot(v.x - jets[camSel].x,
                                        v.y - jets[camSel].y,
@@ -1171,10 +1169,10 @@ score ${jets[sIdx].score}
       //a.sort((a,b) => a.d_ - b.d_ )
       a.sort((a,b) => b.score - a.score )
       ctx.fillStyle = '#1ff2'
-      ctx.fillRect(w-140-36, 130, 140, 52*jetDistancesToShow)
+      ctx.fillRect(w-140-36, 130, 140, 52*initJets)
       ctx.lineWidth = 2
       ctx.strokeStyle = '#0f4a'
-      ctx.strokeRect(w-140-36, 130, 140, 52*jetDistancesToShow)
+      ctx.strokeRect(w-140-36, 130, 140, 52*initJets)
       ctx.font = '24px monospace'
       ctx.fillStyle = '#ff0'
       ctx.textAlign = 'right'
@@ -1185,7 +1183,7 @@ score ${jets[sIdx].score}
       ctx.fillText('score, name', w-45, 150)
       ctx.font = '24px monospace'
       if(1)jets.map((q, j) => {
-        if(j<jetDistancesToShow && j<a.length){
+        if(j<initJets && j<a.length){
           var i = a[j].i
           var v = jets[i]
           var x1 = 15
@@ -1199,7 +1197,7 @@ score ${jets[sIdx].score}
             var geometryData = [ [x1,y1], [x2,y2] ]
             Coordinates.CurveTo(renderer, {
               geometryData: [geometryData],
-              steps: 50,
+              steps: 10,
               alignment: 'horizontal',
               omitShape: true
             }).then(res => {
@@ -1207,10 +1205,10 @@ score ${jets[sIdx].score}
               res.map(v => {
                 ctx.lineTo(v[0]*120, v[1]*120)
               })
-              ctx.strokeStyle = `hsla(${100/(jetDistancesToShow-1)*j},99%,50%,${.2*(j?.5:1)})`
+              ctx.strokeStyle = `hsla(${200+100/(checkpointDistancesToShow)*j},99%,${j?50:75}%,${.4*(j?.5:1)})`
               ctx.lineWidth = 8
               ctx.stroke()
-              ctx.strokeStyle = `hsla(${100/(jetDistancesToShow-1)*j},99%,60%,${.6*(j?.5:1)})`
+              ctx.strokeStyle = `hsla(${200+100/(checkpointDistancesToShow)*j},99%,60%,${.6*(j?.5:1)})`
               ctx.lineWidth = 2
               ctx.stroke()
             })
