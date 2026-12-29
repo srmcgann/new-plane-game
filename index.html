@@ -35,7 +35,7 @@
 
   var rendererOptions = {
     ambientLight: .5, margin: 0,
-    fov: 700, width: 1920, height: 1080,
+    fov: 800, width: 1920, height: 1080,
   }
   var renderer = await Coordinates.Renderer(rendererOptions)
   var ctx = Coordinates.Overlay.ctx
@@ -44,10 +44,10 @@
   var h = c.height
   
   var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid_black_floor.png'
+  //var refTexture = 'https://skyboxes2.verymad.net/videos/starfield.mp4'
   //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/brutalism1.jpg'
   //var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
   //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/ultraclouds1.jpg'
-  //var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
   
   var S = Math.sin
   var C = Math.cos
@@ -274,7 +274,7 @@
     size: 1e4,
     colorMix: 0,
   }
-  if(0) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
     shapes.push(geometry)
     await backgroundShader.ConnectGeometry(geometry)
   })  
@@ -293,11 +293,11 @@
   })
   var geoOptions = {
     shapeType: 'obj',
-    url: 'https://srmcgann.github.io/new-plane-game/terrain%201.obj',
-    map: 'https://srmcgann.github.io/new-plane-game/terrain%201.png',
+    url: 'https://srmcgann.github.io/new-plane-game/terrain%203.obj',
+    map: 'https://srmcgann.github.io/new-plane-game/terrain%203b.png',
     name: 'terrain',
     scaleX: 20/.4,
-    scaleY: 20/.8,
+    scaleY: 20/.4,
     scaleZ: 20/.4,
     colorMix: 0,
     y: -16,
@@ -308,7 +308,7 @@
       var alphas = []
       res.cullFace = 'front'
       res.alpha = .9
-      res.disableDepthTest = false
+      res.disableDepthTest = true
       Array(res.vertices.length/3).fill().map((v, i) => {
         //var rgb   = Coordinates.HSVToRGB(360/res.vertices.length/3*i, 1, 1)
         //var red   = rgb[0] / 256
@@ -370,8 +370,8 @@
   
 
   var pointArray = []
-  var initJets = 0   // enemy jets - human
-  var initCheckpoints = 3
+  var initJets = 2   // enemy jets - human
+  var initCheckpoints = 10
   Array(initJets+1).fill().map((v, i) => {
     pointArray.push([1e5, 1e5, 1e5])
   })
@@ -470,7 +470,7 @@
     shapeType: 'rect',
     map: 'https://srmcgann.github.io/Coordinates/resources/stars/star1.png',
     name: 'checkpoint',
-    subs: 2,
+    subs: 1,
     alpha: .9,
     disableDepthTest: true,
     size: 25,
@@ -494,13 +494,15 @@
     flashes.push({ x,y,z, life: size, redRate })
   }
   
-  var ls = 1e3
+  var ls = 100
   for(var i = initCheckpoints; i--;) {
-    //SpawnCheckpoint((Rn()-.5) * ls, 100 + Rn() * ls, 200 + Rn() * ls)
+    SpawnCheckpoint((Rn()-.5) * ls, 100 + Rn() * ls, 200 + Rn() * ls)
+    /*
     x = C(p=Math.PI*2/3*i+Math.PI*2/initCheckpoints/2*C(Math.PI*2/initCheckpoints*2*i)*32) * 200
     y = S(p) * 200
     z = 200+i*20
     SpawnCheckpoint(x, y, z)
+    */
   }
   var jets = []
   var keyTimerInterval = .5
@@ -517,7 +519,7 @@
     })
   }
   
-  SpawnJet(0,0,0, 'human') // human player
+  SpawnJet(tsp/2,0,0, 'human') // human player
   var initJetSp = 10
   for(var i = 0; i < initJets; i++) {
     //SpawnJet((-initJets/2+.5+i)*initJetSp,5,10, `AI ${i+1}`)
@@ -542,11 +544,15 @@
   }
   
   const DoAutopilot = (idx, eIdx=0) => {
-    var x1, y1, z1, x2, y2, z2, tx, ty, tz
+    var x1, y1, z1, x2, y2, z2, tx=0, ty=0, tz=0
     if(idx){ // AI autopilot
       jets[idx].keys[20] = false
       jets[idx].keys[16] = false
-      if(Rn() < .75) jets[idx].keys[20] = true
+      if(Math.hypot(jets[eIdx].x-jets[idx].x,
+                    jets[eIdx].y-jets[idx].y,
+                    jets[eIdx].z-jets[idx].z) > 20){
+        if(Rn() < .75) jets[idx].keys[20] = true
+      }
       if(Rn() < .075) jets[idx].keys[16] = true
     }else{ // human autopilot
       jets[idx].keys[20] = false
@@ -623,7 +629,7 @@
       jets[idx].rollv += (p1 - p2) / 15
       jets[idx].overroll += (p1 - p2) / 15
       
-      d = Math.acos((y2-y1)/(Math.hypot(x2-x1,y2-y1,z2-z1))+.00001) - Math.PI/2
+      d = Math.acos((y2-y1)/(Math.hypot(x2-x1,y2-y1,z2-z1)+.0001)+.00001) - Math.PI/2
       jets[idx].pitch = d
     }
   }
@@ -794,7 +800,7 @@ score ${jets[sIdx].score}
               subShape.y = jets[sIdx].y - subShape.oy
               subShape.z = jets[sIdx].z - subShape.oz
               
-              var d1 = Math.hypot(jets[sIdx].vx,jets[sIdx].vy,jets[sIdx].vz) + .0000001
+              var d1 = Math.hypot(jets[sIdx].vx,jets[sIdx].vy,jets[sIdx].vz) + .000001
               x=0
               y=0
               z=d1
@@ -818,7 +824,7 @@ score ${jets[sIdx].score}
               jets[sIdx].vy *= d2
               jets[sIdx].vz *= d2
 
-              if(d1 > .25) for(var m = 3; m--;){
+              if(d1 > .2) for(var m = 3; m--;){
                 switch(m){
                   case 0:
                   case 1:
@@ -853,6 +859,13 @@ score ${jets[sIdx].score}
                            subShape.z+subShape.oz+z+jets[sIdx].vz,
                            rgba
                 )
+              }else{
+                jets[sIdx].rollv /= 1.01
+                jets[sIdx].pitchv /= 1.01
+                jets[sIdx].yawv /= 1.01
+                jets[sIdx].vx /= 1.01
+                jets[sIdx].vy /= 1.01
+                jets[sIdx].vz /= 1.01
               }
 
               var flip = jets[sIdx].pitch > Math.PI/2 || jets[sIdx] < -Math.PI/2 ? -1 : 1
@@ -860,8 +873,8 @@ score ${jets[sIdx].score}
               //jets[sIdx].pitch = subShape.pitch = jets[sIdx].pitchv /= 1.1
               subShape.yaw = jets[sIdx].yaw += jets[sIdx].rollv / 10
               jets[sIdx].yawv /= 1.1
-              subShape.pitch = (jets[sIdx].pitch += (jets[sIdx].pitchv /= 1.1) / 20) + (jets[sIdx].overpitch/=1.1)*.4-.2
-              jets[sIdx].pitch /= 1.01
+              subShape.pitch = (jets[sIdx].pitch += (jets[sIdx].pitchv /= 1.1) / 20) + (jets[sIdx].overpitch/=1.1)*.5-.2
+              jets[sIdx].pitch /= jets[sIdx].pitch > 0 ? 1.01 : 1.0025
               
               jets[sIdx].x += jets[sIdx].vx
               jets[sIdx].y += jets[sIdx].vy
@@ -1146,85 +1159,87 @@ score ${jets[sIdx].score}
     })
     
     if(showHUD){
-      var a = []
-      checkpoints.map((v,i) => {
-        var d_ = Math.round(Math.hypot(v.x - jets[camSel].x,
-                                       v.y - jets[camSel].y,
-                                       v.z - jets[camSel].z)*1)/1
-        var ar = Coordinates.GetShaderCoord(v.x,v.y,v.z,{
-          x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0}, renderer)
-        if(ar){
-          a.push({ d_, i })
-        }
-      })
-      var checkpointDistancesToShow = jets[camSel].autopilot ?
-                          1 : Math.min(6, checkpoints.length)
-      a.sort((a,b) => a.d_ - b.d_ )
-      ctx.fillStyle = '#ff12'
-      ctx.fillRect(36, 130, 90, 52*checkpointDistancesToShow)
-      ctx.lineWidth = 2
-      ctx.strokeStyle = '#408a'
-      ctx.strokeRect(36, 130, 90, 52*checkpointDistancesToShow)
-      ctx.font = '24px monospace'
-      ctx.fillStyle = '#ff0'
-      ctx.textAlign = 'left'
-      if(jets[camSel].autopilot){
-        ctx.fillText('autopilot', 20, 76)
-        ctx.fillText('target', 20, 100)
-      }else{
-        ctx.fillText('nearest', 20, 76)
-        ctx.fillText('targets', 20, 100)
-      }
-      ctx.fillStyle = '#884c'
-      ctx.font = '18px monospace'
-      ctx.fillText('distance', 40, 150)
-      ctx.font = '24px monospace'
-      checkpoints.map((q, j) => {
-        if(j<checkpointDistancesToShow && j<a.length){
-          var i = a[j].i
-          var v = checkpoints[i]
-          var x1 = 1
-          var y1 = 9/(22) * (j+.5) + 1.2
+      if(checkpoints.length){
+        var a = []
+        checkpoints.map((v,i) => {
+          var d_ = Math.round(Math.hypot(v.x - jets[camSel].x,
+                                         v.y - jets[camSel].y,
+                                         v.z - jets[camSel].z)+.001)/1
           var ar = Coordinates.GetShaderCoord(v.x,v.y,v.z,{
             x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0}, renderer)
           if(ar){
-            var x2 = ar[0] / 120
-            var y2 = ar[1] / 120
-            //if(x2 > 8) x1 = 16-x1
-            var geometryData = [ [x1,y1], [x2,y2] ]
-            Coordinates.CurveTo(renderer, {
-              geometryData: [geometryData],
-              steps: 30,
-              alignment: 'horizontal',
-              omitShape: true
-            }).then(res => {
-              ctx.fillStyle = '#fff8'
-              ctx.textAlign = 'left'
-              ctx.strokeStyle = '#0008'
-              ctx.lineWidth = 3
-              ctx.strokeText(a[j].d_, x1*120-64, y1*120+6)
-              ctx.fillText(a[j].d_, x1*120-64, y1*120+6)
-              ctx.beginPath()
-              res.map(v => {
-                ctx.lineTo(v[0]*120, v[1]*120)
-              })
-              ctx.strokeStyle = `hsla(${100-100/(checkpointDistancesToShow-0)*j},99%,${j?50:75}%,${.4*(j?.5:1)})`
-              ctx.lineWidth = 8
-              ctx.stroke()
-              ctx.strokeStyle = `hsla(${100-100/(checkpointDistancesToShow-0)*j},99%,60%,${.6*(j?.5:1)})`
-              ctx.lineWidth = 2
-              ctx.stroke()
-              
-              ctx.lineWidth = 4
-              ctx.strokeStyle = '#f084'
-              var s = 25
-              x = res[res.length-1][0]*120-s/2
-              y = res[res.length-1][1]*120-s/2
-              ctx.strokeRect(x,y,s,s)
-            })
+            a.push({ d_, i })
           }
+        })
+        var checkpointDistancesToShow = jets[camSel].autopilot ?
+                            1 : Math.min(6, checkpoints.length)
+        a.sort((a,b) => a.d_ - b.d_ )
+        ctx.fillStyle = '#ff12'
+        ctx.fillRect(36, 130, 90, 52*checkpointDistancesToShow)
+        ctx.lineWidth = 2
+        ctx.strokeStyle = '#408a'
+        ctx.strokeRect(36, 130, 90, 52*checkpointDistancesToShow)
+        ctx.font = '24px monospace'
+        ctx.fillStyle = '#ff0'
+        ctx.textAlign = 'left'
+        if(jets[camSel].autopilot){
+          ctx.fillText('autopilot', 20, 76)
+          ctx.fillText('target', 20, 100)
+        }else{
+          ctx.fillText('nearest', 20, 76)
+          ctx.fillText('targets', 20, 100)
         }
-      })
+        ctx.fillStyle = '#884c'
+        ctx.font = '18px monospace'
+        ctx.fillText('distance', 40, 150)
+        ctx.font = '24px monospace'
+        checkpoints.map((q, j) => {
+          if(j<checkpointDistancesToShow && j<a.length){
+            var i = a[j].i
+            var v = checkpoints[i]
+            var x1 = 1
+            var y1 = 9/(22) * (j+.5) + 1.2
+            var ar = Coordinates.GetShaderCoord(v.x,v.y,v.z,{
+              x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0}, renderer)
+            if(ar){
+              var x2 = ar[0] / 120
+              var y2 = ar[1] / 120
+              //if(x2 > 8) x1 = 16-x1
+              var geometryData = [ [x1,y1], [x2,y2] ]
+              Coordinates.CurveTo(renderer, {
+                geometryData: [geometryData],
+                steps: 30,
+                alignment: 'horizontal',
+                omitShape: true
+              }).then(res => {
+                ctx.fillStyle = '#fff8'
+                ctx.textAlign = 'left'
+                ctx.strokeStyle = '#0008'
+                ctx.lineWidth = 3
+                ctx.strokeText(a[j].d_, x1*120-64, y1*120+6)
+                ctx.fillText(a[j].d_, x1*120-64, y1*120+6)
+                ctx.beginPath()
+                res.map(v => {
+                  ctx.lineTo(v[0]*120, v[1]*120)
+                })
+                ctx.strokeStyle = `hsla(${100-100/(checkpointDistancesToShow-0)*j},99%,${j?50:75}%,${.4*(j?.5:1)})`
+                ctx.lineWidth = 8
+                ctx.stroke()
+                ctx.strokeStyle = `hsla(${100-100/(checkpointDistancesToShow-0)*j},99%,60%,${.6*(j?.5:1)})`
+                ctx.lineWidth = 2
+                ctx.stroke()
+                
+                ctx.lineWidth = 4
+                ctx.strokeStyle = '#f084'
+                var s = 25
+                x = res[res.length-1][0]*120-s/2
+                y = res[res.length-1][1]*120-s/2
+                ctx.strokeRect(x,y,s,s)
+              })
+            }
+          }
+        })
+      }
       
       
       var a2 = []
