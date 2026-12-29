@@ -43,11 +43,11 @@
   var w = c.width
   var h = c.height
   
-  //var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid_black_floor.png'
+  var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid_black_floor.png'
   //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/brutalism1.jpg'
   //var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
   //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/ultraclouds1.jpg'
-  var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
+  //var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
   
   var S = Math.sin
   var C = Math.cos
@@ -156,7 +156,7 @@
 
 
   var shaderOptions = [
-    {lighting: {type: 'ambientLight', value: .33}},
+    {lighting: {type: 'ambientLight', value: 1}},
     { uniform: {
       type: 'phong',
       value: 0
@@ -182,7 +182,7 @@
   var rollv = .1
   var pitchv = .12
   var yawv = .04
-  var accel = .01
+  var accel = .02
 
   const DoKeys = pid => {
   
@@ -274,7 +274,7 @@
     size: 1e4,
     colorMix: 0,
   }
-  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+  if(0) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
     shapes.push(geometry)
     await backgroundShader.ConnectGeometry(geometry)
   })  
@@ -303,7 +303,7 @@
     y: -16,
   }
   var terrainShader  
-  if(0) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
     Coordinates.ShapeFromArray(geometry, pointArray).then( async res => {
       var alphas = []
       res.cullFace = 'front'
@@ -370,7 +370,7 @@
   
 
   var pointArray = []
-  var initJets = 2   // enemy jets - human
+  var initJets = 0   // enemy jets - human
   var initCheckpoints = 3
   Array(initJets+1).fill().map((v, i) => {
     pointArray.push([1e5, 1e5, 1e5])
@@ -861,6 +861,7 @@ score ${jets[sIdx].score}
               subShape.yaw = jets[sIdx].yaw += jets[sIdx].rollv / 10
               jets[sIdx].yawv /= 1.1
               subShape.pitch = (jets[sIdx].pitch += (jets[sIdx].pitchv /= 1.1) / 20) + (jets[sIdx].overpitch/=1.1)*.4-.2
+              jets[sIdx].pitch /= 1.01
               
               jets[sIdx].x += jets[sIdx].vx
               jets[sIdx].y += jets[sIdx].vy
@@ -925,7 +926,11 @@ score ${jets[sIdx].score}
               ar[cidx+0] = .6
               ar[cidx+1] = .8
               ar[cidx+2] = .3
-              ar[cidx+3] = 1
+              ar[cidx+3] = 1 / (1+(1+Math.hypot(
+                                              x+renderer.x,
+                                              y+renderer.y,
+                                              z+renderer.z
+                                             ))**10/1e20)
             }else{
               var idx = j - 250
               if(idx < smoke.length && Math.hypot(
