@@ -3,10 +3,10 @@
     ✔ rangefinder / HUD
     ✔ fix normals @ wrapped terrain
     ✔ thruster reshapes with acceleration
-    * scores
+    ✔ scores
+    * sounds, mute button
     * pause/unpause
     * collisions
-    * sounds, mute button
     * missiles / health / overdrive powerups
     * levels, increase difficulty
       * add terrains
@@ -57,7 +57,8 @@
   
   var showHUD = true
   var showSmoke = true
-  var autopilotTargetsOnlyInFOV = false
+  var autopilotTargetsOnlyInFOV = true
+  var autopilotOnByDefault = true
   
   Coordinates.AnimationLoop(renderer, 'Draw')
   
@@ -182,7 +183,7 @@
   var rollv = .1
   var pitchv = .12
   var yawv = .04
-  var accel = .02
+  var accel = .025
 
   const DoKeys = pid => {
   
@@ -219,7 +220,7 @@
           case 20:
             x = 0
             y = 0
-            z = accel * (pid ? 1 : 1.1)
+            z = accel * (pid ? 1 : .5) //* (pid ? 1 : 1.1)
             p = Math.atan2(y,z) + jets[pid].pitch
             d = Math.hypot(y,z)
             y = S(p) * d
@@ -370,8 +371,8 @@
   
 
   var pointArray = []
-  var initJets = 2   // enemy jets - human
-  var initCheckpoints = 10
+  var initJets = 0   // enemy jets - human
+  var initCheckpoints = 50
   Array(initJets+1).fill().map((v, i) => {
     pointArray.push([1e5, 1e5, 1e5])
   })
@@ -470,7 +471,7 @@
     shapeType: 'rect',
     map: 'https://srmcgann.github.io/Coordinates/resources/stars/star1.png',
     name: 'checkpoint',
-    subs: 1,
+    subs: 2,
     alpha: .9,
     disableDepthTest: true,
     size: 25,
@@ -494,13 +495,13 @@
     flashes.push({ x,y,z, life: size, redRate })
   }
   
-  var ls = 100
+  var ls = 200
   for(var i = initCheckpoints; i--;) {
-    SpawnCheckpoint((Rn()-.5) * ls, 100 + Rn() * ls, 200 + Rn() * ls)
-    /*
-    x = C(p=Math.PI*2/3*i+Math.PI*2/initCheckpoints/2*C(Math.PI*2/initCheckpoints*2*i)*32) * 200
-    y = S(p) * 200
-    z = 200+i*20
+    SpawnCheckpoint((Rn()-.5) * ls * 6, 100 + Rn() * ls, ls * 2.1 + Rn() * ls)
+    
+    /*x = C(p=Math.PI*2/2*i+Math.PI*2/initCheckpoints/2*C(Math.PI*2/initCheckpoints*2*i)*10) * 100
+    y = S(p) * 100 + 110
+    z = 200+i*16
     SpawnCheckpoint(x, y, z)
     */
   }
@@ -515,7 +516,7 @@
                 keys: Array(256).fill(false),
                 keyTimers: Array(256).fill(0),
                 tgtId: -1, marqPos:{ x: 0, y: 0, z: 0,
-                autopilot: false}
+                autopilot: autopilotOnByDefault}
     })
   }
   
@@ -550,14 +551,14 @@
       jets[idx].keys[16] = false
       if(Math.hypot(jets[eIdx].x-jets[idx].x,
                     jets[eIdx].y-jets[idx].y,
-                    jets[eIdx].z-jets[idx].z) > 20){
+                    jets[eIdx].z-jets[idx].z) > 32){
         if(Rn() < .75) jets[idx].keys[20] = true
       }
       if(Rn() < .075) jets[idx].keys[16] = true
     }else{ // human autopilot
       jets[idx].keys[20] = false
       jets[idx].keys[16] = false
-      if(Rn() < .75) jets[idx].keys[20] = true
+      if(Rn() < 1) jets[idx].keys[20] = true
       if(Rn() < .075) jets[idx].keys[16] = true
     }
     
@@ -626,11 +627,23 @@
       if(Math.abs(p2-p1)>Math.PI){
         p1 += p1 < p2 ? Math.PI*2 : -Math.PI*2
       }
-      jets[idx].rollv += (p1 - p2) / 15
-      jets[idx].overroll += (p1 - p2) / 15
+      
+      //jets[idx].rollv += (p1 - p2) / 15
+      //jets[idx].overroll += (p1 - p2) / 15
+      
+      var pv = p1 - p2
+      var pv2 = Math.min(.25, Math.abs(pv))
+      jets[idx].rollv /= 1.5
+      jets[idx].rollv += pv2 * (pv < 0 ? -1 : 1)
+      jets[idx].overroll += (pv2 * (pv < 0 ? -1 : 1))*.5
+      
       
       d = Math.acos((y2-y1)/(Math.hypot(x2-x1,y2-y1,z2-z1)+.0001)+.00001) - Math.PI/2
-      jets[idx].pitch = d
+      
+      var pv = d - jets[idx].pitch
+      var pv2 = Math.min(.066, Math.abs(pv))
+      jets[idx].pitch += pv2 * (pv < 0 ? -1 : 1)
+      jets[idx].overpitch += (pv2 * (pv < 0 ? -1 : 1))*2
     }
   }
   
@@ -646,6 +659,9 @@
   var camSel = 0
   var minVel = 0
   var maxVel = 20
+  
+  if(autopilotOnByDefault) jets[0].autopilot = true
+  
   window.Draw = () => {
     var t = renderer.frameCount / 60
     renderer.Clear()
@@ -714,9 +730,9 @@
                                        roll: 0, pitch: 0, yaw: 0 },
                                        renderer)
                 if(ar){
-                  jets[sIdx].marqPos.x += (ar[0]-jets[sIdx].marqPos.x)/10
-                  jets[sIdx].marqPos.y += (ar[1]-jets[sIdx].marqPos.y)/10
-                  jets[sIdx].marqPos.z += (ar[2]-jets[sIdx].marqPos.z)/10
+                  jets[sIdx].marqPos.x += (ar[0]-jets[sIdx].marqPos.x)/5
+                  jets[sIdx].marqPos.y += (ar[1]-jets[sIdx].marqPos.y)/5
+                  jets[sIdx].marqPos.z += (ar[2]-jets[sIdx].marqPos.z)/5
                   var a = [
                     jets[sIdx].marqPos.x,
                     jets[sIdx].marqPos.y,
@@ -771,14 +787,14 @@ score ${jets[sIdx].score}
                 DoAutopilot(sIdx)
               }else{ // human player
                 if(jets[sIdx].autopilot){
-                  var fs = 32
+                  var fs = 64
                   ctx.font = (fs) + 'px monospace'
                   ctx.textAlign = 'center'
                   ctx.strokeStyle = '#000'
                   ctx.lineWidth = 2
-                  ctx.strokeText('AUTOPILOT ON',w/2, fs)
+                  ctx.strokeText('AUTOPILOT ON',w/2, fs*2)
                   ctx.fillStyle = `hsla(${0},99%,50%,${.5+C(t*8)/2})`
-                  ctx.fillText('AUTOPILOT ON',w/2, fs)
+                  ctx.fillText('AUTOPILOT ON',w/2, fs*2)
                   
                   if(checkpoints.length){
                     DoAutopilot(0)
@@ -873,7 +889,7 @@ score ${jets[sIdx].score}
               //jets[sIdx].pitch = subShape.pitch = jets[sIdx].pitchv /= 1.1
               subShape.yaw = jets[sIdx].yaw += jets[sIdx].rollv / 10
               jets[sIdx].yawv /= 1.1
-              subShape.pitch = (jets[sIdx].pitch += (jets[sIdx].pitchv /= 1.1) / 20) + (jets[sIdx].overpitch/=1.1)*.5-.2
+              subShape.pitch = (jets[sIdx].pitch += (jets[sIdx].pitchv /= 1.1) / 20) + (jets[sIdx].overpitch/=1.1)*.5
               jets[sIdx].pitch /= jets[sIdx].pitch > 0 ? 1.01 : 1.0025
               
               jets[sIdx].x += jets[sIdx].vx
