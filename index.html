@@ -16,465 +16,669 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title>Coordinates boilerplate example</title>
+    <title>jet game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Play:wght@400;700&display=swap" rel="stylesheet">
     <style>
       body, html{
         background: #000;
         margin: 0;
         min-height: 100vh;
         overflow: hidden;
+        font-family: Play;
+      }
+      .modal{
+        position: fixed;
+        background: #111e;
+        z-index: 200;
+        height: 100vh;
+        width: 100%;
+        overflow: hidden;
+        display: none;
+      }
+      canvas{
+        cursor: crosshair;
+      }
+      hr{
+       line-height: 0;
+       height: 0;
+       margin: 0;
+       border-color: #666;
+      }
+      #hotkeys, #currentObjective{
+        overflow:  hidden;
+        font-family: monospace;
+        width: 500px;
+        white-space: pre;
+        color: #ff4;
+        border-radius: 50px;
+        padding: 10px;
+        min-height: 500px;
+        top: 50%;
+        left: 50%;
+        position: absolute;
+        transform: translate(-50%, -50%);
+        display: none;
+        overflow-y: auto;
+        background: #2221;
+        box-shadow: 0 0 250px #208f;
+        border-left: 5px solid #4448;
+        border-top: 5px solid #4448;
+        border-right: 5px solid #0008;
+        border-bottom: 5px solid #0008;
+      }
+      #header, #footer{
+        line-height: 32px;
+        font-size: 32px;
+        padding: 0px;
+        position: fixed;
+        width: 100vw;
+        z-index: 100;
+      }
+      #header{
+        height: 34px;
+        background: linear-gradient(-90deg, #444, #444, #333, #333, #111, #111, #111, #111,#200,#400,#400);
+        border-top: 1px solid #333;
+        border-bottom: 1px solid #500;
+      }
+      #footerControlCluster{
+        text-align: center;
+      }
+      .sidebars{
+        position: fixed;
+        width: 10px;
+        height: 100vh;
+        z-index: 200;
+      }
+      #leftSidebar{
+        background: linear-gradient(180deg, #400, #400, #444, #444);
+        border-top: 1px solid #333;
+        left: 0;
+        top: 0;
+      }
+      #rightSidebar{
+        background: linear-gradient(180deg, #444, #444, #111, #111);
+        border-top: 1px solid #333;
+        right: 0;
+        top: 0;
+      }
+      #footer{
+        height: 68px;
+        background: linear-gradient(90deg, #444, #444, #333, #333, #111, #111, #111, #111);
+        top: calc(100vh - 68px);
+        border-top: 1px solid #fff4;
+      }
+      #headerTitle{
+        color: #ba8;
+        transform: scale(1.5, 1.0);
+        display: inline-block;
+        margin-left: 60px;
+        font-style: italic;
+        font-weight: 900;
+        text-shadow: 0px 0px 5px #f00;
+      }
+      .customCheckbox:hover{
+        background-color: #555;
+      }
+      .customCheckbox{
+        width: 26px;
+        height: 26px;
+        border: 1px solid #888;
+        display: inline-block;
+        position: absolute;
+        margin-top: 2px;
+        border-radius: 5px;
+        background: #000;
+      }
+      .checked{
+        background-repeat: no-repeat;
+        background-position: center center;
+        background-size: 24px 24px;
+        background-color: #840;
+        background-image: url(checkmark.png);
+        background-color: #222;
+      }
+      input[type=checkbox]{
+        display: none;
+      }
+      .checkboxLabel{
+        cursor: pointer;
+        margin-left: 20px;
+      }
+      .checkboxText{
+        font-size:12px;
+        color:#f4c;
+        display: inline-block;
+        height: 20px;
+        line-height: 12px;
+        text-align: left;
+        margin-left: 32px;
+      }
+      .buttons:focus{
+        outline: none;
+      }
+      .buttons{
+        border-radius: 10px;
+        border: none;
+        font-size: 20px;
+        cursor: pointer;
+      }
+      button{
+        font-family: Play;
+      }
+      .specialArrow{
+        display: block;
+        position: absolute;
+        left: 370px;
+        margin-top: -34px;
+        font-size: 44px;
+        transform: rotate(-15deg);
+      }
+      .closeButton{
+        left: 50%;
+        line-height: 0;
+        padding-top: 5px;
+        min-height: 32px;
+        transform: translate(-50%);
+        background: #319;
+        color: #dbf;
+        text-shadow: 2px 2px 2px #000;
+        width: 140px;
+        position: absolute;
+        border-top: 1px solid #84f;
+        border-left: 1px solid #84f;
+        border-right: 3px solid #208;
+        border-bottom: 3px solid #208;
+      }
+      .muteButton_muted, .muteButton_unmuted{
+        border-top: 3px solid #dbd79e;
+        border-left: 3px solid #dbd79e;
+        border-right:3px solid #403e2c;
+        border-bottom: 3px solid #403e2c;
+        width: 40px;
+        height: 32px;
+        background-color: #6e6c4d;
+        background-size: 25px 25px;
+        background-position: center center;
+        background-repeat: no-repeat;
+      }
+      .muteButton_muted{
+        background-image: url(./mute.png);
+      }
+      .muteButton_unmuted{
+        background-image: url(./audio.png);
+      }
+      #objectiveText{
+        text-align: center;
+      }
+      .logo{
+        width: 400px;
+        margin-top: -50px;
+      }
+      .objImg{
+        width: 100px;
+        margin-top: 5px;
+        margin-left: 25px;
+      }
+      #helpButton{
+        background: #597;
+        border-top: 3px solid #6f8;
+        border-left: 3px solid #6f8;
+        border-right:3px solid #264;
+        border-bottom: 3px solid #264;
+      }
+      #helpButton, #muteButton{
+        min-width: unset;
+        margin-left: 5px;
+        margin-right: 5px;
+        color: #0f8;
+        font-weight:900;
+      }
+      .massMeterContainer{
+        width: 306px;
+        padding-left: 0!important;
+      }
+      #massMeter{
+        color: #fa4;
+      }
+      .menuLabel{
+        font-size: .4em;
+        margin-left: 30px;
+        vertical-align: top;
+        color: #feb
+      }
+      .headerElement{
+        min-width: 300px;
+      }
+      .footerElement{
+        //width: 200px;
+      }
+      .headerElement, .footerElement{
+        margin-left: 3px;
+        color: #feb;
+        background: #000;
+        font-size: 14px;
+        padding-top: 7px;
+        padding-left: 10px;
+        padding-right: 10px;
+        height: 20px;
+        margin-top: 3px;
+        line-height: 1em;
+        display: inline-block;
+        vertical-align: top;
+        border-radius: 5px;
+        border-bottom: 1px solid #888;
+        border-right: 1px solid #888;
+        text-align: left;
+      }
+      #massNumeric, #holeCount{
+        color: #fa4;
+        font-weight: 900;
+        padding-left: 0!important;
+      }
+      .infoContent{
+        display: inline-block;
+        color: #8fb;
+        font-size: 1.25em;
+      }
+      #launchButton{
+        background: #f80;
+        color: #fff;
+        border-top: 2px solid #db8;
+        border-left: 2px solid #db8;
+        border-right: 3px solid #543;
+        border-bottom: 3px solid #543;
+        text-shadow: 2px 2px 2px #120;
+      }
+      #undoButton, #redoButton{
+        font-size: 15px;
+        line-height: .6em;
+        padding-top: 4px;
+        padding-bottom: 0;
+        margin-top: 2px;
+      }
+      .headerButton:focus, .footerButton:focus{
+        outline: none;
+      }
+      .headerButton, .footerButton{
+        vertical-align: top;
+        font-family: Play;
+        font-size: 20px;
+        margin-top: 5px;
+        margin-left: 10px;
+        border-radius: 10px;
+        min-width: 80px;
+        line-height: .85em;
+        padding-bottom: 3px;
+        cursor: pointer;
+        background-color: #864;
+        color: #fff;
+        border-top: 2px solid #db8;gl
+        border-left: 2px solid #db8;
+        border-right: 3px solid #543;
+        border-bottom: 3px solid #543;
+        text-shadow: 2px 2px 2px #120;
+      }
+      #loadingText{
+        position: fixed;
+        top: 50%;
+        left: 0;
+        width: 100%;
+        transform: translateY(-50%);
+        font-size: 66px;
+        font-family: Play;
+        color: #40f8;
+        text-align: center;
       }
     </style>
   </head>
   <body>
-<script type="module">
-
-  import * as Coordinates from
-  //"http://localhost/coordinates.js"
-  "https://srmcgann.github.io/Coordinates/coordinates.min.js"
-
-  var rendererOptions = {
-    ambientLight: .5, margin: 0,
-    fov: 800, width: 1920, height: 1080,
-  }
-  var renderer = await Coordinates.Renderer(rendererOptions)
-  var ctx = Coordinates.Overlay.ctx
-  var c = Coordinates.Overlay.c
-  var w = c.width
-  var h = c.height
-  
-  var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid_black_floor.png'
-  //var refTexture = 'https://skyboxes2.verymad.net/videos/starfield.mp4'
-  //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/brutalism1.jpg'
-  //var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
-  //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/ultraclouds1.jpg'
-  
-  var S = Math.sin
-  var C = Math.cos
-  var Rn = Math.random
-  
-  var x, y, z, p, q, d
-  
-  
-  Coordinates.AnimationLoop(renderer, 'Draw')
-  
-  var showHUD
-  var showSmoke
-  var autopilotTargetsOnlyInFOV
-  var autopilotOnByDefault
-  var muted
-  
-  const Init = () => {
-    showHUD = true
-    showSmoke = true
-    autopilotTargetsOnlyInFOV = true
-    autopilotOnByDefault = false
-    muted = false
-  }
-  Init()
-  
-  var jetMarquis = new Image()
-  var url = 'https://srmcgann.github.io/new-plane-game/enemy_marquis.png'
-  fetch(url).then(res=>res.blob()).then(data => {
-    jetMarquis.src = URL.createObjectURL(data)
-  })
-  
-  var goal = new Audio()
-  var url = 'https://srmcgann.github.io/new-plane-game/goal.ogg'
-  await fetch(url).then(res=>res.blob()).then(data => {
-    goal.loop = false
-    goal.volume = .5
-    goal.src = URL.createObjectURL(data)
-  })
-
-  var increase = new Audio()
-  var url = 'https://srmcgann.github.io/new-plane-game/increase.mp3'
-  await fetch(url).then(res=>res.blob()).then(data => {
-    increase.loop = false
-    increase.volume = .8
-    increase.src = URL.createObjectURL(data)
-  })
-
-  var missile = new Audio()
-  var url = 'https://srmcgann.github.io/new-plane-game/missile.wav'
-  await fetch(url).then(res=>res.blob()).then(data => {
-    missile.loop = false
-    missile.volume = .5
-    missile.src = URL.createObjectURL(data)
-  })
-
-  var alarm = new Audio()
-  var url = 'https://srmcgann.github.io/new-plane-game/alarm.mp3'
-  await fetch(url).then(res=>res.blob()).then(data => {
-    alarm.loop = false
-    alarm.volume = .25
-    alarm.src = URL.createObjectURL(data)
-  })
-
-  var engines = new Audio()
-  var url = 'https://srmcgann.github.io/new-plane-game/engines.mp3'
-  await fetch(url).then(res=>res.blob()).then(data => {
-    engines.loop = true
-    engines.volume = .75
-    engines.src = URL.createObjectURL(data)
-  })
-
-  var splode = new Audio()
-  var url = 'https://srmcgann.github.io/new-plane-game/splode.mp3'
-  await fetch(url).then(res=>res.blob()).then(data => {
-    splode.loop = false
-    splode.volume = 1
-    splode.src = URL.createObjectURL(data)
-  })
-
-  var splode2 = new Audio()
-  var url = 'https://srmcgann.github.io/new-plane-game/splode2.mp3'
-  await fetch(url).then(res=>res.blob()).then(data => {
-    splode2.loop = false
-    splode2.volume = .25
-    splode2.src = URL.createObjectURL(data)
-  })
-
-  var decrease = new Audio()
-  var url = 'https://srmcgann.github.io/new-plane-game/decrease.mp3'
-  await fetch(url).then(res=>res.blob()).then(data => {
-    decrease.loop = false
-    decrease.volume = .8
-    decrease.src = URL.createObjectURL(data)
-  })
-
-  var destroy = new Audio()
-  var url = 'https://srmcgann.github.io/new-plane-game/destroy.mp3'
-  await fetch(url).then(res=>res.blob()).then(data => {
-    destroy.loop = false
-    destroy.volume = 1
-    destroy.src = URL.createObjectURL(data)
-  })
-
-  var misclick = new Audio()
-  var url = 'https://srmcgann.github.io/new-plane-game/misclick.mp3'
-  await fetch(url).then(res=>res.blob()).then(data => {
-    misclick.loop = false
-    misclick.volume = .8
-    misclick.src = URL.createObjectURL(data)
-  })
-
-  var strum = new Audio()
-  var url = 'https://srmcgann.github.io/new-plane-game/strum.mp3'
-  await fetch(url).then(res=>res.blob()).then(data => {
-    strum.loop = false
-    strum.volume = .8
-    strum.src = URL.createObjectURL(data)
-  })
-  
-
-  var shaderOptions = [
-    {lighting: {type: 'ambientLight', value: .7}},
-    { uniform: {
-      type: 'phong',
-      value: .4
-    } },
-    { uniform: {
-      type: 'reflection',
-      map: refTexture,
-      value: .025
-    } },
-    { uniform: {
-      type: 'refraction2',
-      angleOfRefraction: 2,
-      map: refTexture,
-      enabled: false,
-      value: .8
-    } },
-  ]
-  var shader = await Coordinates.BasicShader(renderer, shaderOptions)
-
-  var shaderOptions = [
-    {lighting: {type: 'ambientLight', value: 1}},
-    { uniform: {
-      type: 'phong',
-      value: 0
-    } },
-  ]
-  var flashShader = await Coordinates.BasicShader(renderer, shaderOptions)
-
-  var shaderOptions = [
-    {lighting: {type: 'ambientLight', value: .5}},
-    { uniform: {
-      type: 'phong',
-      value: 0
-    } },
-    { uniform: {
-      type: 'reflection',
-      map: refTexture,
-      enabled: false,
-      value: .1
-    } },
-    { uniform: {
-      type: 'refraction2',
-      angleOfRefraction: -.5,
-      map: refTexture,
-      value: .2
-    } },
-  ]
-  var thrusterShader = await Coordinates.BasicShader(renderer, shaderOptions)
-
-  var colors = []
-  var iPc = 3e3
-  Array(iPc).fill().map((v, i) => {
-    var rgb   = Coordinates.HSVToRGB(360/iPc*i, 1, 1)
-    var red   = rgb[0] / 256
-    var green = rgb[1] / 256
-    var blue  = rgb[2] / 256
-    colors.push(red, green, blue, 1)
-  })
-  
-  var shaderOptions = [
-    { attribute: {
-      type: 'custom',
-      enabled: true,
-      value: colors,
-      name: 'customColors',
-      stride: 4,
-      dataType: renderer.ctx.FLOAT,
-      vertDeclaration: `
-        attribute vec4 customColors;
-        varying vec4 attribCols;
-      `,
-      vertCode:        `
-        attribCols = customColors;
-      `,
-      fragDeclaration: `
-        varying vec4 attribCols;
-      `,
-      fragCode: `
-        mixColor = attribCols;
-      `,
-    }},
-  ]
-  var customAttributeShader = await Coordinates.BasicShader(renderer, shaderOptions)
+    <div id="loadingText">LOADING</div>
+    <div
+      class="modal"
+      id="dialogueScreen"
+      tabindex="0"
+      onkeydown="window.keysOnButton(event)"
+    ></div>
+    <div id="header">
+      <div id="headerTitle">JET GAME</div>
+      <div
+        class="headerElement"
+        style="float:right;margin-right: 10px;"
+      >
+        LEVEL
+        <div
+          id="levelName"
+          class="infoContent"
+        ></div>
+      </div>
+      <button
+        class="headerButton"
+        style="float: right; margin-top: 3px;"
+        id="helpButton"
+        onclick="window.ShowObjective()"
+        onmouseover="window.hovering = true"
+        onmouseout="window.hovering = false"
+        title="show objective"
+      >
+        ?
+      </button>
+    </div>
+    <div class="sidebars" id="leftSidebar"></div>
+    <div class="sidebars" id="rightSidebar"></div>
+    <div id="hotkeys"
+      onkeydown="window.keysOnButton(event)"
+      tabindex="0"
+    >
+      <button
+        class="buttons closeButton"
+        title="close this"
+        tabindex="0"
+        style="top:450px"
+        autofocus="true"
+        onclick="window.CloseModal()"
+      >close <span style="font-size:.5em;vertical-align: middle;">[ESC]</span></button>
 
 
-  var shaderOptions = [
-    {lighting: {type: 'ambientLight', value: 1}},
-    { uniform: {
-      type: 'phong',
-      value: 0
-    } }
-  ]
-  var backgroundShader = await Coordinates.BasicShader(renderer, shaderOptions)
+                ARROWS  : rotate view
+                W/S     : zoom in/out
+                A/D     : fine camera rotation
+                ARROWS  : rotate view
+                O       : ship-cam view
+                H       : toggle HUD (in ship-camera mode)
+                C       : reset camera to default
+                ESC     : close this window
+    </div>
+    <div
+      id="currentObjective"
+      onkeydown="window.keysOnButton(event)"
+      tabindex="0"
+    >
+      <div id="objectiveText"></div>
+      <button
+        class="buttons closeButton"
+        title="close this"
+        tabindex="0"
+        style="top:450px"
+        autofocus="true"
+        onclick="window.CloseModal()"
+      >close <span style="font-size:.5em;vertical-align: middle;">[ESC]</span></button>
+    </div>
+    <div id="footer">
+      <div id="footerControlCluster">
+        <span class="menuLabel">
+          MASS
+        </span>
+        <div class="footerElement massMeterContainer" >
+          <div
+            id="massMeter"
+            class="infoContent"
+          ></div>
+        </div>
+        <div class="footerElement" style="min-width: unset">
+          <div
+            class="infoContent"
+            id="massNumeric"
+          ></div>
+        </div>
+        <label
+          class="checkboxLabel"
+          onmouseover="window.hovering = true"
+          onmouseout="window.hovering = false"
+          data[for]="checkbox1"
+          data[type]="checkbox"
+          data[id]="1"
+          onclick="window.SetState(this)"
+          for="checkbox1"
+        >
+          <div id="custom1" class="customCheckbox"></div>
+          <input
+            type="checkbox" id="checkbox1"
+          >
+          <div
+            class="checkboxText"
+          >corkscrew<br>ship flight
+          </div>
+          </input>
+        </label>
+        <hr>
+        <button
+          class="footerButton"
+          id="launchButton"
+          onclick="window.Launch()"
+          onmouseover="window.hovering = true"
+          onmouseout="window.hovering = false"
+          title="Launch"
+        >
+          LAUNCH
+        </button>
+        <button
+          class="footerButton"
+          onclick="window.Reset()"
+          onmouseover="window.hovering = true"
+          onmouseout="window.hovering = false"
+          title="remove all black holes"
+        >
+          RESET
+        </button>
+        <button
+          class="footerButton"
+          id="undoButton"
+          onclick="window.Undo()"
+          onmouseover="window.hovering = true"
+          onmouseout="window.hovering = false"
+          title="undo last modification"
+        >
+          UNDO<br><span style="font-size:.66em">ctrl + z</span>
+        </button>
+        <button
+          class="footerButton"
+          id="redoButton"
+          onclick="window.Redo()"
+          onmouseover="window.hovering = true"
+          onmouseout="window.hovering = false"
+          title="redo last modification"
+        >
+          REDO<br><span style="font-size: .66em">ctrl + shift + z</span>
+        </button>
+        <span class="menuLabel">
+          HOLES
+        </span>
+        <div class="footerElement holeCountContainer" style="min-width: unset" >
+          <div
+            id="holeCount"
+            class="infoContent"
+          ></div>
+        </div>
+        <button
+          class="headerButton muteButton_unmuted"
+          style="margin-left: 15px;margin-top: 2px;"
+          id="muteButton"
+          onclick="window.ToggleMute()"
+          onmouseover="window.hovering = true"
+          onmouseout="window.hovering = false"
+          title="mute / unmute"
+        ></button>
+      </div>
+    </div>
+    <script type="module">
 
-  window.onkeydown = e => {
-    console.log(e.keyCode)
-    jets[0].keys[e.keyCode] = true
-    if(e.keyCode == 72){
-      showHUD = !showHUD
-    }
-  }
+      import * as Coordinates from
+      //"http://localhost/coordinates.js"
+      "https://srmcgann.github.io/Coordinates/coordinates.min.js"
 
-  window.onkeyup = e => {
-    if(typeof jets == 'object') {
-      jets[0].keys[e.keyCode] = false
-      jets[0].keyTimers[e.keyCode] = false
-    }
-  }
-  
-  var rollv = .1
-  var pitchv = .12
-  var yawv = .04
-  var accel = .025
-
-  const DoKeys = pid => {
-  
-    var ojt
-    if(pid == camSel){
-      ojt = jets[pid].thrusting
-    }
-    
-    jets[pid].thrusting = false
-
-    jets[pid].keys.map((state, key) => {
-      if(jets[pid].keyTimers[key] < renderer.frameCount/60){
-        if(state) switch(key){
-          case 16:
-            x = 0
-            y = 0
-            z = -Math.hypot(jets[pid].vx,jets[pid].vy,jets[pid].vz)/20
-            p = Math.atan2(y,z) + jets[pid].pitch
-            d = Math.hypot(y,z)
-            y = S(p) * d
-            z = C(p) * d
-            p = Math.atan2(x,z) + jets[pid].yaw
-            d = Math.hypot(x,z)
-            x = S(p) * d
-            z = C(p) * d
-            //p = Math.atan2(y,z) + jets[pid].roll
-            //d = Math.hypot(y,z)
-            //y = S(p) * d
-            //z = C(p) * d
-            jets[pid].vx += x
-            jets[pid].vy += y
-            jets[pid].vz += z
-            jets[pid].thrusting = false
-            
-          break
-          case 65:
-            jets[pid].keyTimers[key] = renderer.frameCount / 60 + keyTimerInterval
-            jets[pid].autopilot = !jets[pid].autopilot
-          break
-          case 20:
-            x = 0
-            y = 0
-            z = accel * (pid ? 1 : .5) //* (pid ? 1 : 1.1)
-            p = Math.atan2(y,z) + jets[pid].pitch
-            d = Math.hypot(y,z)
-            y = S(p) * d
-            z = C(p) * d
-            p = Math.atan2(x,z) + jets[pid].yaw
-            d = Math.hypot(x,z)
-            x = S(p) * d
-            z = C(p) * d
-            //p = Math.atan2(y,z) + jets[pid].roll
-            //d = Math.hypot(y,z)
-            //y = S(p) * d
-            //z = C(p) * d
-            jets[pid].vx += x
-            jets[pid].vy += y
-            jets[pid].vz += z
-            jets[pid].thrusting = true
-          break
-          case 37:
-            var flip = jets[pid].pitch > Math.PI/2 || jets[pid] < -Math.PI/2 ? -1 : 1
-            jets[pid].rollv -= rollv * flip 
-            jets[pid].overroll -= rollv * flip
-          break
-          case 76:
-            jets[pid].keyTimers[key] = renderer.frameCount / 60 + keyTimerInterval
-            showSmoke = !showSmoke
-          break
-          case 38:
-            jets[pid].pitchv -= pitchv
-            jets[pid].overpitch -= pitchv
-          break
-          case 39:
-            var flip = jets[pid].pitch > Math.PI/2 || jets[pid] < -Math.PI/2 ? -1 : 1
-            jets[pid].rollv += rollv * flip
-            jets[pid].overroll += rollv * flip
-          break
-          case 40:
-            jets[pid].pitchv += pitchv
-            jets[pid].overpitch += pitchv
-          break
-        }
+      var rendererOptions = {
+        ambientLight: .5, margin: 0,
+        fov: 800, width: 1920, height: 1080,
       }
-    })
-    if(jets[pid].thrusting &&
-       jets[pid].thrusting == ojt &&
-       pid == camSel){
-       //engines.volume = .75
-       engines.volume = .75 / (1+jets[pid].velocity*2)
-    }
-    if(jets[pid].thrusting != ojt && pid == camSel){
-      if(jets[pid].thrusting){
-        //missile.pause()
-        //missile.currentTime = 0
-        //if(!muted) missile.play()
-        engines.pause()
-        engines.currentTime = 0
-        if(!muted) engines.play()
-      }else{
-        //missile.pause()
-        //missile.currentTime = 0
-        engines.pause()
-        engines.currentTime = 0
+      var renderer = await Coordinates.Renderer(rendererOptions)
+      var ctx = Coordinates.Overlay.ctx
+      var c = Coordinates.Overlay.c
+      var w = c.width
+      var h = c.height
+      
+      var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid_black_floor.png'
+      //var refTexture = 'https://skyboxes2.verymad.net/videos/starfield.mp4'
+      //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/brutalism1.jpg'
+      //var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
+      //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/ultraclouds1.jpg'
+      
+      var S = Math.sin
+      var C = Math.cos
+      var Rn = Math.random
+      
+      var x, y, z, p, q, d
+      
+      
+      Coordinates.AnimationLoop(renderer, 'Draw')
+      
+      var showHUD
+      var showSmoke
+      var autopilotTargetsOnlyInFOV
+      var autopilotOnByDefault
+      var muted, modalVisible
+      
+      const Init = () => {
+        showHUD = true
+        showSmoke = true
+        autopilotTargetsOnlyInFOV = true
+        autopilotOnByDefault = false
+        muted = false
+        modalVisible = false
       }
-    }
-  }
-
-  var shapes = []
-  var geoOptions = {
-    shapeType: 'dodecahedron',
-    name: 'background',
-    sphereize: 1,
-    subs: 4,
-    map: refTexture,
-    size: 1e4,
-    colorMix: 0,
-  }
-  if(0) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
-    shapes.push(geometry)
-    await backgroundShader.ConnectGeometry(geometry)
-  })  
-
-  
-  var pointArray = []
-  var tcl = 5
-  var trw = 1
-  var tbr = 5
-  var tsp = 300
-  Array(tcl*trw*tbr).fill().map((v, i) => {
-    x = ((i%tcl)-tcl/2 + .5) * tsp
-    y = (((i/tcl|0)%trw)-trw/2 + .5) * tsp
-    z = ((i/tcl/trw|0)-tbr/2 + .5) * tsp
-    pointArray.push([x,y,z])
-  })
-  var geoOptions = {
-    shapeType: 'obj',
-    //url: 'https://srmcgann.github.io/new-plane-game/terrain%201.obj',
-    //map: 'https://srmcgann.github.io/new-plane-game/terrain%201.png',
-    url: 'https://srmcgann.github.io/new-plane-game/terrain%203.obj',
-    map: 'https://srmcgann.github.io/new-plane-game/terrain%203b.png',
-    name: 'terrain',
-    scaleX: 20/.4,
-    scaleY: 20/.4,
-    scaleZ: 20/.4,
-    colorMix: 0,
-    y: -16,
-  }
-  var terrainShader  
-  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
-    Coordinates.ShapeFromArray(geometry, pointArray).then( async res => {
-      var alphas = []
-      res.cullFace = 'front'
-      res.alpha = .9
-      res.disableDepthTest = true
-      Array(res.vertices.length/3).fill().map((v, i) => {
-        //var rgb   = Coordinates.HSVToRGB(360/res.vertices.length/3*i, 1, 1)
-        //var red   = rgb[0] / 256
-        //var green = rgb[1] / 256
-        //var blue  = rgb[2] / 256
-        alphas.push(1)
+      Init()
+      
+      var jetMarquis = new Image()
+      var url = 'https://srmcgann.github.io/new-plane-game/enemy_marquis.png'
+      fetch(url).then(res=>res.blob()).then(data => {
+        jetMarquis.src = URL.createObjectURL(data)
       })
+      
+      var goal = new Audio()
+      var url = 'https://srmcgann.github.io/new-plane-game/goal.ogg'
+      await fetch(url).then(res=>res.blob()).then(data => {
+        goal.loop = false
+        goal.volume = .5
+        goal.src = URL.createObjectURL(data)
+      })
+
+      var increase = new Audio()
+      var url = 'https://srmcgann.github.io/new-plane-game/increase.mp3'
+      await fetch(url).then(res=>res.blob()).then(data => {
+        increase.loop = false
+        increase.volume = .8
+        increase.src = URL.createObjectURL(data)
+      })
+
+      var missile = new Audio()
+      var url = 'https://srmcgann.github.io/new-plane-game/missile.wav'
+      await fetch(url).then(res=>res.blob()).then(data => {
+        missile.loop = false
+        missile.volume = .5
+        missile.src = URL.createObjectURL(data)
+      })
+
+      var alarm = new Audio()
+      var url = 'https://srmcgann.github.io/new-plane-game/alarm.mp3'
+      await fetch(url).then(res=>res.blob()).then(data => {
+        alarm.loop = false
+        alarm.volume = .25
+        alarm.src = URL.createObjectURL(data)
+      })
+
+      var engines = new Audio()
+      var url = 'https://srmcgann.github.io/new-plane-game/engines.mp3'
+      await fetch(url).then(res=>res.blob()).then(data => {
+        engines.loop = true
+        engines.volume = .75
+        engines.src = URL.createObjectURL(data)
+      })
+
+      var splode = new Audio()
+      var url = 'https://srmcgann.github.io/new-plane-game/splode.mp3'
+      await fetch(url).then(res=>res.blob()).then(data => {
+        splode.loop = false
+        splode.volume = 1
+        splode.src = URL.createObjectURL(data)
+      })
+
+      var splode2 = new Audio()
+      var url = 'https://srmcgann.github.io/new-plane-game/splode2.mp3'
+      await fetch(url).then(res=>res.blob()).then(data => {
+        splode2.loop = false
+        splode2.volume = .25
+        splode2.src = URL.createObjectURL(data)
+      })
+
+      var decrease = new Audio()
+      var url = 'https://srmcgann.github.io/new-plane-game/decrease.mp3'
+      await fetch(url).then(res=>res.blob()).then(data => {
+        decrease.loop = false
+        decrease.volume = .8
+        decrease.src = URL.createObjectURL(data)
+      })
+
+      var destroy = new Audio()
+      var url = 'https://srmcgann.github.io/new-plane-game/destroy.mp3'
+      await fetch(url).then(res=>res.blob()).then(data => {
+        destroy.loop = false
+        destroy.volume = 1
+        destroy.src = URL.createObjectURL(data)
+      })
+
+      var misclick = new Audio()
+      var url = 'https://srmcgann.github.io/new-plane-game/misclick.mp3'
+      await fetch(url).then(res=>res.blob()).then(data => {
+        misclick.loop = false
+        misclick.volume = .8
+        misclick.src = URL.createObjectURL(data)
+      })
+
+      var strum = new Audio()
+      var url = 'https://srmcgann.github.io/new-plane-game/strum.mp3'
+      await fetch(url).then(res=>res.blob()).then(data => {
+        strum.loop = false
+        strum.volume = .8
+        strum.src = URL.createObjectURL(data)
+      })
+      
+
       var shaderOptions = [
-        { attribute: {
-          type: 'custom',
-          enabled: true,
-          value: alphas,
-          name: 'customAlpha',
-          stride: 1,
-          dataType: renderer.ctx.FLOAT,
-          vertDeclaration: `
-            attribute float customAlpha;
-            varying float attribAlpha;
-          `,
-          vertCode:        `
-            attribAlpha = customAlpha;
-          `,
-          fragDeclaration: `
-            varying float attribAlpha;
-          `,
-          fragCode: `
-            bMix = attribAlpha;
-            //cMix = 0.0;
-            sMix = attribAlpha;
-            //addInColor = attribCols2;
-          `,
-        }},
-        {lighting: {type: 'ambientLight', value: .3}},
+        {lighting: {type: 'ambientLight', value: .7}},
         { uniform: {
           type: 'phong',
-          value: .5,
-          //flatShading: true,
+          value: .4
+        } },
+        { uniform: {
+          type: 'reflection',
+          map: refTexture,
+          value: .025
+        } },
+        { uniform: {
+          type: 'refraction2',
+          angleOfRefraction: 2,
+          map: refTexture,
+          enabled: false,
+          value: .8
+        } },
+      ]
+      var shader = await Coordinates.BasicShader(renderer, shaderOptions)
+
+      var shaderOptions = [
+        {lighting: {type: 'ambientLight', value: 1}},
+        { uniform: {
+          type: 'phong',
+          value: 0
+        } },
+      ]
+      var flashShader = await Coordinates.BasicShader(renderer, shaderOptions)
+
+      var shaderOptions = [
+        {lighting: {type: 'ambientLight', value: .5}},
+        { uniform: {
+          type: 'phong',
+          value: 0
         } },
         { uniform: {
           type: 'reflection',
@@ -484,995 +688,1355 @@
         } },
         { uniform: {
           type: 'refraction2',
-          angleOfRefraction: -.1,
-          enabled: false,
+          angleOfRefraction: -.5,
           map: refTexture,
-          value: .3
+          value: .2
         } },
       ]
-      terrainShader = await Coordinates.BasicShader(renderer, shaderOptions)
-    
-      shapes.push(res)
-      await terrainShader.ConnectGeometry(res)
-    })
-  })  
-  
+      var thrusterShader = await Coordinates.BasicShader(renderer, shaderOptions)
 
-  var pointArray = []
-  var initJets = 0   // enemy jets - human
-  var initCheckpoints = 50
-  Array(initJets+1).fill().map((v, i) => {
-    pointArray.push([1e5, 1e5, 1e5])
-  })
-  
-  var geoOptions = {
-    shapeType: 'obj',
-    url: 'https://srmcgann.github.io/objs3/newjet/newjet.obj',
-    map: 'https://srmcgann.github.io/objs3/newjet/newjet.png?2',
-    name: 'jet',
-    rotationMode: 2,
-    scaleX: 1,
-    scaleY: 1,
-    scaleZ: 1,
-    colorMix: 0,
-  }
-  await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
-    Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
-      shapes.push(res)
-      await shader.ConnectGeometry(res)
-    })
-  })
-  
-  var thrusterBaseShape
-  var geoOptions = {
-    shapeType: 'obj',
-    url: 'https://srmcgann.github.io/objs3/newjet/thruster.obj',
-    map: 'https://srmcgann.github.io/objs3/newjet/newjet.png',
-    name: 'thruster',
-    rotationMode: 2,
-    alpha: .9,
-    disableDepthTest: true,
-    //scaleX: 1,
-    //scaleY: 1,
-    //scaleZ: 1,
-    colorMix: 0,
-  }
-  await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
-    thrusterBaseShape = structuredClone(geometry.vertices)
-    Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
-      shapes.push(res)
-      await thrusterShader.ConnectGeometry(res)
-    })
-  })
-  
-  var baseFlashShape
-  var pointArray = []
-  var iFlashc = 20
-  Array(iFlashc).fill().map((v, i) => {
-    pointArray.push([1e5,1e5,1e5])
-  })
-  var geoOptions = {
-    shapeType: 'rect',
-    map: 'https://srmcgann.github.io/Coordinates/resources/stars/star8.png',
-    name: 'flashes',
-    subs: 4,
-    alpha: .9,
-    disableDepthTest: true,
-    size: 100,
-    colorMix: 0,
-  }
-  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
-    baseFlashShape = structuredClone(geometry.vertices)
-    Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
-      shapes.push(res)
-      await flashShader.ConnectGeometry(res)
-    })
-  })  
-  
-  var geometryData = []
-  var G = 5e3
-  Array(iPc).fill().map((v, i) => {
-    geometryData.push([(Rn()-.5)*G,(Rn()-.5)*G,(Rn()-.5)*G])
-  })
-  var geoOptions = {
-    shapeType: 'particles',
-    name: 'particles',
-    geometryData,
-    size: 4,
-    disableDepthTest: true,
-    color: 0xffffff,
-    alpha: .5,
-    penumbra: .2,
-  }
-  await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
-    shapes.push(geometry)
-    await customAttributeShader.ConnectGeometry(geometry)
-  })  
-  
-  var baseCheckpointShape
-  var pointArray = []
-  var tsp = 100
-  Array(initCheckpoints).fill().map((v, i) => {
-    pointArray.push([1e5,1e5,1e5])
-  })
-  var geoOptions = {
-    shapeType: 'rect',
-    map: 'https://srmcgann.github.io/Coordinates/resources/stars/star1.png',
-    name: 'checkpoint',
-    subs: 2,
-    alpha: .9,
-    disableDepthTest: true,
-    size: 25,
-    colorMix: 0,
-  }
-  if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
-    baseCheckpointShape = structuredClone(geometry.vertices)
-    Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
-      shapes.push(res)
-      await flashShader.ConnectGeometry(res)
-    })
-  })  
-    
-  var checkpoints = []
-  const SpawnCheckpoint = (x,y,z) => {
-    checkpoints.push({ x,y,z, oid:checkpoints.length })
-  }
-  
-  var flashes = []
-  const SpawnFlash= (x,y,z, size= 3, redRate = .2) => {
-    flashes.push({ x,y,z, life: size, redRate })
-  }
-  
-  var ls = 200
-  for(var i = initCheckpoints; i--;) {
-    //SpawnCheckpoint((Rn()-.5) * ls * 6, 100 + Rn() * ls, ls * 2.1 + Rn() * ls)
-    
-    x = C(p=Math.PI*2/2*i+Math.PI*2/initCheckpoints/2*C(Math.PI*2/initCheckpoints*2*i)*10) * 100
-    y = S(p) * 100 + 110
-    z = 200+i*16
-    SpawnCheckpoint(x, y, z)
-    
-  }
-  var jets = []
-  var keyTimerInterval = .5
-  const SpawnJet = (x, y, z, name) => {
-    jets.push({ x, y, z, vx: 0, vy: 0, vz: 0,
-                overpitch: 0, overroll: 0,
-                rollv: 0, pitchv: 0, yawv: 0,
-                roll: 0, pitch: 0, yaw: 0,
-                velocity: 0, name, score: 0,
-                keys: Array(256).fill(false),
-                keyTimers: Array(256).fill(0),
-                tgtId: -1, marqPos:{ x: 0, y: 0, z: 0,
-                autopilot: autopilotOnByDefault}
-    })
-  }
-  
-  SpawnJet(tsp/3,0,0, 'human') // human player
-  var initJetSp = 10
-  for(var i = 0; i < initJets; i++) {
-    //SpawnJet((-initJets/2+.5+i)*initJetSp,5,10, `AI ${i+1}`)
-    SpawnJet((-initJets/2+.5+i)*initJetSp, 0, 5, `AI ${i+1}`)
-  }
-  
-  var smoke = []
-  var iSmokev = .002
-  const SpawnSmoke = (x1, y1, z1, x2, y2, z2, rgba) => {
-    var d = 1+Math.hypot(x2-x1, y2-y1, z2-z1)/5 | 0
-    for(var i = 0; i < d; i++){
-      var vx = S(p=Math.PI*2*Rn())*S(q=Rn()<.5?Math.PI/2*Rn()**.5:Math.PI-Math.PI/2*Rn()**.5) * iSmokev
-      var vy = C(q) * iSmokev
-      var vz = C(p) * S(q) * iSmokev
-      if(Rn() < 1) smoke.push({ x: x1+(x2-x1)/d*i,
-                   y: y1+(y2-y1)/d*i,
-                   z: z1+(z2-z1)/d*i,
-                   vx, vy, vz, life: 1,
-                   rgba })
-      while(smoke.length > iPc-250) smoke.shift()
-    }
-  }
-  
-  const DoAutopilot = (idx, eIdx=0) => {
-    var x1, y1, z1, x2, y2, z2, tx=0, ty=0, tz=0
-    if(idx){ // AI autopilot
-      jets[idx].keys[20] = false
-      jets[idx].keys[16] = false
-      if(Math.hypot(jets[eIdx].x-jets[idx].x,
-                    jets[eIdx].y-jets[idx].y,
-                    jets[eIdx].z-jets[idx].z) > 32){
-        if(Rn() < .75) jets[idx].keys[20] = true
-      }
-      if(Rn() < .075) jets[idx].keys[16] = true
-    }else{ // human autopilot
-      jets[idx].keys[20] = false
-      jets[idx].keys[16] = false
-      if(Rn() < 1) jets[idx].keys[20] = true
-      if(Rn() < .075) jets[idx].keys[16] = true
-    }
-    
-    var mind = 6e6
-    if(1 || !!checkpoints.filter((v, i) => {
-      return !jets.filter(q=>q.tgtId==i).length
-    }).length){
-      var x1 = jets[idx].x
-      var y1 = jets[idx].y
-      var z1 = jets[idx].z
-      checkpoints.map((v, i) => {
-        x2 = v.x
-        y2 = v.y
-        z2 = v.z
-        var use = true
-        if(autopilotTargetsOnlyInFOV){
-          use = !!Coordinates.GetShaderCoord(v.x,v.y,v.z,{
-            x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0}, renderer
-          )
-        }
-        if(use && (jets[idx].tgtId == -1 ||
-          (((!idx && 1 /* human AP ignores AI targeting */) ||
-            !jets.filter((q,j)=>j&&j!=idx&&q.tgtId==i).length) &&
-          ((d=Math.hypot(x2-x1,y2-y1,z2-z1))<mind)))){
-          mind = d
-          jets[idx].tgtId = i
-        }
+      var colors = []
+      var iPc = 3e3
+      Array(iPc).fill().map((v, i) => {
+        var rgb   = Coordinates.HSVToRGB(360/iPc*i, 1, 1)
+        var red   = rgb[0] / 256
+        var green = rgb[1] / 256
+        var blue  = rgb[2] / 256
+        colors.push(red, green, blue, 1)
       })
-      if(jets[idx].tgtId != -1){
-        if(jets[idx].tgtId<checkpoints.length){
-          tx = checkpoints[jets[idx].tgtId].x
-          ty = checkpoints[jets[idx].tgtId].y
-          tz = checkpoints[jets[idx].tgtId].z
+      
+      var shaderOptions = [
+        { attribute: {
+          type: 'custom',
+          enabled: true,
+          value: colors,
+          name: 'customColors',
+          stride: 4,
+          dataType: renderer.ctx.FLOAT,
+          vertDeclaration: `
+            attribute vec4 customColors;
+            varying vec4 attribCols;
+          `,
+          vertCode:        `
+            attribCols = customColors;
+          `,
+          fragDeclaration: `
+            varying vec4 attribCols;
+          `,
+          fragCode: `
+            mixColor = attribCols;
+          `,
+        }},
+      ]
+      var customAttributeShader = await Coordinates.BasicShader(renderer, shaderOptions)
+
+
+      var shaderOptions = [
+        {lighting: {type: 'ambientLight', value: 1}},
+        { uniform: {
+          type: 'phong',
+          value: 0
+        } }
+      ]
+      var backgroundShader = await Coordinates.BasicShader(renderer, shaderOptions)
+
+      window.Launch = () => {
+      }
+      
+      window.keysOnButton = e => {
+        if(e.keyCode == 27){
+          CloseModal()
+        }
+      }
+      window.onkeydown = e => {
+        console.log(e.keyCode)
+        jets[0].keys[e.keyCode] = true
+        if(e.keyCode == 72){
+          showHUD = !showHUD
+        }
+      }
+
+      window.onkeyup = e => {
+        if(typeof jets == 'object') {
+          jets[0].keys[e.keyCode] = false
+          jets[0].keyTimers[e.keyCode] = false
+        }
+      }
+      
+      var rollv = .1
+      var pitchv = .12
+      var yawv = .04
+      var accel = .025
+
+      const DoKeys = pid => {
+      
+        var ojt
+        if(pid == camSel){
+          ojt = jets[pid].thrusting
+        }
+        
+        jets[pid].thrusting = false
+
+        jets[pid].keys.map((state, key) => {
+          if(jets[pid].keyTimers[key] < renderer.frameCount/60){
+            if(state) switch(key){
+              case 16:
+                x = 0
+                y = 0
+                z = -Math.hypot(jets[pid].vx,jets[pid].vy,jets[pid].vz)/20
+                p = Math.atan2(y,z) + jets[pid].pitch
+                d = Math.hypot(y,z)
+                y = S(p) * d
+                z = C(p) * d
+                p = Math.atan2(x,z) + jets[pid].yaw
+                d = Math.hypot(x,z)
+                x = S(p) * d
+                z = C(p) * d
+                //p = Math.atan2(y,z) + jets[pid].roll
+                //d = Math.hypot(y,z)
+                //y = S(p) * d
+                //z = C(p) * d
+                jets[pid].vx += x
+                jets[pid].vy += y
+                jets[pid].vz += z
+                jets[pid].thrusting = false
+                
+              break
+              case 77:
+                jets[pid].keyTimers[key] = renderer.frameCount / 60 + keyTimerInterval
+                window.ToggleMute()
+              break
+              case 65:
+                jets[pid].keyTimers[key] = renderer.frameCount / 60 + keyTimerInterval
+                jets[pid].autopilot = !jets[pid].autopilot
+              break
+              case 20:
+                x = 0
+                y = 0
+                z = accel * (pid ? 1 : .5) //* (pid ? 1 : 1.1)
+                p = Math.atan2(y,z) + jets[pid].pitch
+                d = Math.hypot(y,z)
+                y = S(p) * d
+                z = C(p) * d
+                p = Math.atan2(x,z) + jets[pid].yaw
+                d = Math.hypot(x,z)
+                x = S(p) * d
+                z = C(p) * d
+                //p = Math.atan2(y,z) + jets[pid].roll
+                //d = Math.hypot(y,z)
+                //y = S(p) * d
+                //z = C(p) * d
+                jets[pid].vx += x
+                jets[pid].vy += y
+                jets[pid].vz += z
+                jets[pid].thrusting = true
+              break
+              case 37:
+                var flip = jets[pid].pitch > Math.PI/2 || jets[pid] < -Math.PI/2 ? -1 : 1
+                jets[pid].rollv -= rollv * flip 
+                jets[pid].overroll -= rollv * flip
+              break
+              case 76:
+                jets[pid].keyTimers[key] = renderer.frameCount / 60 + keyTimerInterval
+                showSmoke = !showSmoke
+              break
+              case 38:
+                jets[pid].pitchv -= pitchv
+                jets[pid].overpitch -= pitchv
+              break
+              case 39:
+                var flip = jets[pid].pitch > Math.PI/2 || jets[pid] < -Math.PI/2 ? -1 : 1
+                jets[pid].rollv += rollv * flip
+                jets[pid].overroll += rollv * flip
+              break
+              case 40:
+                jets[pid].pitchv += pitchv
+                jets[pid].overpitch += pitchv
+              break
+            }
+          }
+        })
+        if(jets[pid].thrusting &&
+           jets[pid].thrusting == ojt &&
+           pid == camSel){
+           //engines.volume = .75
+           engines.volume = .75 / (1+jets[pid].velocity*2)
+        }
+        if(jets[pid].thrusting != ojt && pid == camSel){
+          if(jets[pid].thrusting){
+            //missile.pause()
+            //missile.currentTime = 0
+            //if(!muted) missile.play()
+            engines.pause()
+            engines.currentTime = 0
+            if(!muted) engines.play()
+          }else{
+            //missile.pause()
+            //missile.currentTime = 0
+            engines.pause()
+            engines.currentTime = 0
+          }
+        }
+      }
+
+      var shapes = []
+      var geoOptions = {
+        shapeType: 'dodecahedron',
+        name: 'background',
+        sphereize: 1,
+        subs: 4,
+        map: refTexture,
+        size: 1e4,
+        colorMix: 0,
+      }
+      if(0) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+        shapes.push(geometry)
+        await backgroundShader.ConnectGeometry(geometry)
+      })  
+
+      
+      var pointArray = []
+      var tcl = 5
+      var trw = 1
+      var tbr = 5
+      var tsp = 300
+      Array(tcl*trw*tbr).fill().map((v, i) => {
+        x = ((i%tcl)-tcl/2 + .5) * tsp
+        y = (((i/tcl|0)%trw)-trw/2 + .5) * tsp
+        z = ((i/tcl/trw|0)-tbr/2 + .5) * tsp
+        pointArray.push([x,y,z])
+      })
+      var geoOptions = {
+        shapeType: 'obj',
+        //url: 'https://srmcgann.github.io/new-plane-game/terrain%201.obj',
+        //map: 'https://srmcgann.github.io/new-plane-game/terrain%201.png',
+        url: 'https://srmcgann.github.io/new-plane-game/terrain%203.obj',
+        map: 'https://srmcgann.github.io/new-plane-game/terrain%203b.png',
+        name: 'terrain',
+        scaleX: 20/.4,
+        scaleY: 20/.4,
+        scaleZ: 20/.4,
+        colorMix: 0,
+        y: -16,
+      }
+      var terrainShader  
+      if(0) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+        Coordinates.ShapeFromArray(geometry, pointArray).then( async res => {
+          var alphas = []
+          res.cullFace = 'front'
+          res.alpha = .9
+          res.disableDepthTest = true
+          Array(res.vertices.length/3).fill().map((v, i) => {
+            //var rgb   = Coordinates.HSVToRGB(360/res.vertices.length/3*i, 1, 1)
+            //var red   = rgb[0] / 256
+            //var green = rgb[1] / 256
+            //var blue  = rgb[2] / 256
+            alphas.push(1)
+          })
+          var shaderOptions = [
+            { attribute: {
+              type: 'custom',
+              enabled: true,
+              value: alphas,
+              name: 'customAlpha',
+              stride: 1,
+              dataType: renderer.ctx.FLOAT,
+              vertDeclaration: `
+                attribute float customAlpha;
+                varying float attribAlpha;
+              `,
+              vertCode:        `
+                attribAlpha = customAlpha;
+              `,
+              fragDeclaration: `
+                varying float attribAlpha;
+              `,
+              fragCode: `
+                bMix = attribAlpha;
+                //cMix = 0.0;
+                sMix = attribAlpha;
+                //addInColor = attribCols2;
+              `,
+            }},
+            {lighting: {type: 'ambientLight', value: .3}},
+            { uniform: {
+              type: 'phong',
+              value: .5,
+              //flatShading: true,
+            } },
+            { uniform: {
+              type: 'reflection',
+              map: refTexture,
+              enabled: false,
+              value: .1
+            } },
+            { uniform: {
+              type: 'refraction2',
+              angleOfRefraction: -.1,
+              enabled: false,
+              map: refTexture,
+              value: .3
+            } },
+          ]
+          terrainShader = await Coordinates.BasicShader(renderer, shaderOptions)
+        
+          shapes.push(res)
+          await terrainShader.ConnectGeometry(res)
+        })
+      })  
+      
+
+      var pointArray = []
+      var initJets = 2   // enemy jets - human
+      var initCheckpoints = 10
+      Array(initJets+1).fill().map((v, i) => {
+        pointArray.push([1e5, 1e5, 1e5])
+      })
+      
+      var geoOptions = {
+        shapeType: 'obj',
+        url: 'https://srmcgann.github.io/objs3/newjet/newjet.obj',
+        map: 'https://srmcgann.github.io/objs3/newjet/newjet.png?2',
+        name: 'jet',
+        rotationMode: 2,
+        scaleX: 1,
+        scaleY: 1,
+        scaleZ: 1,
+        colorMix: 0,
+      }
+      await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+        Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
+          shapes.push(res)
+          await shader.ConnectGeometry(res)
+        })
+      })
+      
+      var thrusterBaseShape
+      var geoOptions = {
+        shapeType: 'obj',
+        url: 'https://srmcgann.github.io/objs3/newjet/thruster.obj',
+        map: 'https://srmcgann.github.io/objs3/newjet/newjet.png',
+        name: 'thruster',
+        rotationMode: 2,
+        alpha: .9,
+        disableDepthTest: true,
+        //scaleX: 1,
+        //scaleY: 1,
+        //scaleZ: 1,
+        colorMix: 0,
+      }
+      await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+        thrusterBaseShape = structuredClone(geometry.vertices)
+        Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
+          shapes.push(res)
+          await thrusterShader.ConnectGeometry(res)
+        })
+      })
+      
+      var baseFlashShape
+      var pointArray = []
+      var iFlashc = 20
+      Array(iFlashc).fill().map((v, i) => {
+        pointArray.push([1e5,1e5,1e5])
+      })
+      var geoOptions = {
+        shapeType: 'rect',
+        map: 'https://srmcgann.github.io/Coordinates/resources/stars/star8.png',
+        name: 'flashes',
+        subs: 4,
+        alpha: .9,
+        disableDepthTest: true,
+        size: 50,
+        colorMix: 0,
+      }
+      if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+        baseFlashShape = structuredClone(geometry.vertices)
+        Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
+          shapes.push(res)
+          await flashShader.ConnectGeometry(res)
+        })
+      })  
+      
+      var geometryData = []
+      var G = 5e3
+      Array(iPc).fill().map((v, i) => {
+        geometryData.push([(Rn()-.5)*G,(Rn()-.5)*G,(Rn()-.5)*G])
+      })
+      var geoOptions = {
+        shapeType: 'particles',
+        name: 'particles',
+        geometryData,
+        size: 4,
+        disableDepthTest: true,
+        color: 0xffffff,
+        alpha: .5,
+        penumbra: .2,
+      }
+      await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+        shapes.push(geometry)
+        await customAttributeShader.ConnectGeometry(geometry)
+      })  
+      
+      var baseCheckpointShape
+      var pointArray = []
+      var tsp = 100
+      Array(initCheckpoints).fill().map((v, i) => {
+        pointArray.push([1e5,1e5,1e5])
+      })
+      var geoOptions = {
+        shapeType: 'rect',
+        map: 'https://srmcgann.github.io/Coordinates/resources/stars/star1.png',
+        name: 'checkpoint',
+        //subs: 2,
+        alpha: .9,
+        disableDepthTest: true,
+        size: 25,
+        colorMix: 0,
+      }
+      if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+        baseCheckpointShape = structuredClone(geometry.vertices)
+        Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
+          shapes.push(res)
+          await flashShader.ConnectGeometry(res)
+        })
+      })  
+        
+      var checkpoints = []
+      const SpawnCheckpoint = (x,y,z) => {
+        checkpoints.push({ x,y,z, oid:checkpoints.length })
+      }
+      
+      var flashes = []
+      const SpawnFlash= (x,y,z, size= 3, redRate = .2) => {
+        flashes.push({ x,y,z, life: size, redRate })
+      }
+      
+      var ls = 200
+      for(var i = initCheckpoints; i--;) {
+        SpawnCheckpoint((Rn()-.5) * ls * 6, 100 + Rn() * ls, ls * 2.1 + Rn() * ls)
+        
+        /*
+        x = C(p=Math.PI*3/2*i+Math.PI*2/initCheckpoints/2*C(Math.PI*2/initCheckpoints*1*i)*100) * 100
+        y = S(p) * 100 + 110
+        z = 200+i*10
+        SpawnCheckpoint(x, y, z)
+        */
+      }
+      var jets = []
+      var keyTimerInterval = .5
+      const SpawnJet = (x, y, z, name) => {
+        jets.push({ x, y, z, vx: 0, vy: 0, vz: 0,
+                    overpitch: 0, overroll: 0,
+                    rollv: 0, pitchv: 0, yawv: 0,
+                    roll: 0, pitch: 0, yaw: 0,
+                    velocity: 0, name, score: 0,
+                    keys: Array(256).fill(false),
+                    keyTimers: Array(256).fill(0),
+                    tgtId: -1, marqPos:{ x: 0, y: 0, z: 0,
+                    autopilot: autopilotOnByDefault}
+        })
+      }
+
+      const AllSoundsOff = () => {
+        increase.pause()
+        alarm.pause()
+        engines.pause()
+        splode.pause()
+        splode2.pause()
+        decrease.pause()
+        destroy.pause()
+        misclick.pause()
+        strum.pause()
+        missile.pause()
+
+        increase.currentTime = 0
+        alarm.currentTime = 0
+        engines.currentTime = 0
+        splode.currentTime = 0
+        splode2.currentTime = 0
+        decrease.currentTime = 0
+        destroy.currentTime = 0
+        misclick.currentTime = 0
+        strum.currentTime = 0
+        missile.currentTime = 0
+      }
+      
+      window.ToggleMute = () => {
+        var el = document.querySelector('#muteButton')
+        muted = !muted
+        if(muted){
+          el.classList.replace('muteButton_unmuted', 'muteButton_muted')
+          AllSoundsOff()
+        }else{
+          el.classList.replace('muteButton_muted', 'muteButton_unmuted')
+          if(jets[camSel].thrusting){
+            engines.pause()
+            engines.currentTime = 0
+            if(!muted) engines.play()
+          }
+        }
+        //el.style.backgroundImage = muted ? audioIcon : mutedIcon
+      }
+      
+      window.ShowHotkeys = () => {
+        var el = document.querySelector('#dialogueScreen')
+        var contents = document.querySelector('#hotkeys').cloneNode(true)
+        el.style.display = 'block'
+        el.innerHTML = ''
+        contents.style.display = 'block'
+        el.appendChild(contents)
+        modalVisible = true
+        document.querySelectorAll('.closeButton')[0].focus()
+      }
+      
+      window.ShowObjective = () => {
+        var el = document.querySelector('#dialogueScreen')
+        var contents = document.querySelector('#currentObjective').cloneNode(true)
+        el.style.display = 'block'
+        el.innerHTML = ''
+        contents.style.display = 'block'
+        el.appendChild(contents)
+        
+        el = document.querySelector('#objectiveText')
+        el.innerHTML = objectiveText
+
+        modalVisible = true
+        document.querySelectorAll('.closeButton')[0].focus()
+      }
+      
+      window.CloseModal = () => {
+        var el = document.querySelector('#dialogueScreen')
+        el.innerHTML = ''
+        el.style.display = 'none'
+        modalVisible = false
+        if(!ranOnce)stage++
+      }
+      
+      SpawnJet(tsp/3,0,0, 'human') // human player
+      var initJetSp = 10
+      for(var i = 0; i < initJets; i++) {
+        //SpawnJet((-initJets/2+.5+i)*initJetSp,5,10, `AI ${i+1}`)
+        SpawnJet((-initJets/2+.5+i+.001)*initJetSp, 0, 5, `AI ${i+1}`)
+      }
+      
+      var smoke = []
+      var iSmokev = .002
+      const SpawnSmoke = (x1, y1, z1, x2, y2, z2, rgba) => {
+        var d = 1+Math.hypot(x2-x1, y2-y1, z2-z1)/5 | 0
+        for(var i = 0; i < d; i++){
+          var vx = S(p=Math.PI*2*Rn())*S(q=Rn()<.5?Math.PI/2*Rn()**.5:Math.PI-Math.PI/2*Rn()**.5) * iSmokev
+          var vy = C(q) * iSmokev
+          var vz = C(p) * S(q) * iSmokev
+          if(Rn() < 1) smoke.push({ x: x1+(x2-x1)/d*i,
+                       y: y1+(y2-y1)/d*i,
+                       z: z1+(z2-z1)/d*i,
+                       vx, vy, vz, life: 1,
+                       rgba })
+          while(smoke.length > iPc-250) smoke.shift()
+        }
+      }
+      
+      const DoAutopilot = (idx, eIdx=0) => {
+        var x1, y1, z1, x2, y2, z2, tx=0, ty=0, tz=0
+        if(idx){ // AI autopilot
+          jets[idx].keys[20] = false
+          jets[idx].keys[16] = false
+          if(checkpoints.length || Math.hypot(jets[eIdx].x-jets[idx].x,
+                        jets[eIdx].y-jets[idx].y,
+                        jets[eIdx].z-jets[idx].z) > 32){
+            if(Rn() < .75) jets[idx].keys[20] = true
+          }
+          if(Rn() < .075) jets[idx].keys[16] = true
+        }else{ // human autopilot
+          jets[idx].keys[20] = false
+          jets[idx].keys[16] = false
+          if(Rn() < 1) jets[idx].keys[20] = true
+          if(Rn() < .075) jets[idx].keys[16] = true
+        }
+        
+        var mind = 6e6
+        if(1 || !!checkpoints.filter((v, i) => {
+          return !jets.filter(q=>q.tgtId==i).length
+        }).length){
+          var x1 = jets[idx].x
+          var y1 = jets[idx].y
+          var z1 = jets[idx].z
+          checkpoints.map((v, i) => {
+            x2 = v.x
+            y2 = v.y
+            z2 = v.z
+            var use = true
+            if(autopilotTargetsOnlyInFOV){
+              use = !!Coordinates.GetShaderCoord(v.x,v.y,v.z,{
+                x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0}, renderer
+              )
+            }
+            if(use && (jets[idx].tgtId == -1 ||
+              (((!idx && 1 /* human AP ignores AI targeting */) ||
+                !jets.filter((q,j)=>1&&j!=idx&&q.tgtId==i).length) &&
+              ((d=Math.hypot(x2-x1,y2-y1,z2-z1))<mind)))){
+              mind = d
+              jets[idx].tgtId = i
+            }
+          })
+          if(jets[idx].tgtId != -1){
+            if(jets[idx].tgtId<checkpoints.length){
+              tx = checkpoints[jets[idx].tgtId].x
+              ty = checkpoints[jets[idx].tgtId].y
+              tz = checkpoints[jets[idx].tgtId].z
+            }else{
+              //jets[idx].tgtId = -1
+              tx = jets[eIdx].x
+              ty = jets[eIdx].y
+              tz = jets[eIdx].z
+            }
+          }else{
+            //jets[idx].tgtId = -1
+            tx = jets[eIdx].x
+            ty = jets[eIdx].y
+            tz = jets[eIdx].z
+          }
         }else{
           //jets[idx].tgtId = -1
           tx = jets[eIdx].x
           ty = jets[eIdx].y
           tz = jets[eIdx].z
         }
-      }else{
-        //jets[idx].tgtId = -1
-        tx = jets[eIdx].x
-        ty = jets[eIdx].y
-        tz = jets[eIdx].z
-      }
-    }else{
-      //jets[idx].tgtId = -1
-      tx = jets[eIdx].x
-      ty = jets[eIdx].y
-      tz = jets[eIdx].z
-    }
-    x1 = tx
-    y1 = ty
-    z1 = tz
-    x2 = jets[idx].x
-    y2 = jets[idx].y
-    z2 = jets[idx].z
-    p1 = Math.atan2(x2-x1,z2-z1)
-    p2 = jets[idx].yaw
-    while(Math.abs(p1-p2)>Math.PI){
-      p1 += Math.PI * (p1 < p2 ? 2 : -2)
-    }
-    if(Rn()<1){
-      var p1 = Math.atan2(x2-x1, z2-z1) + Math.PI
-      var p2 = Math.atan2(S(q=jets[idx].yaw),C(q))
-      if(Math.abs(p2-p1)>Math.PI){
-        p1 += p1 < p2 ? Math.PI*2 : -Math.PI*2
-      }
-      
-      //jets[idx].rollv += (p1 - p2) / 15
-      //jets[idx].overroll += (p1 - p2) / 15
-      
-      var pv = p1 - p2
-      var pv2 = Math.min(.25, Math.abs(pv))
-      jets[idx].rollv /= 1.5
-      jets[idx].rollv += pv2 * (pv < 0 ? -1 : 1)
-      jets[idx].overroll += (pv2 * (pv < 0 ? -1 : 1))*.5
-      
-      
-      d = Math.acos((y2-y1)/(Math.hypot(x2-x1,y2-y1,z2-z1)+.0001)+.00001) - Math.PI/2
-      
-      var pv = d - jets[idx].pitch
-      var pv2 = Math.min(.066, Math.abs(pv))
-      jets[idx].pitch += pv2 * (pv < 0 ? -1 : 1)
-      jets[idx].overpitch += (pv2 * (pv < 0 ? -1 : 1))*2
-    }
-  }
-  
-  if(1) Coordinates.LoadFPSControls(renderer, {
-    flyMode: true,
-    mSpeed: 1,
-    useKeys: false,
-    showCrosshair: true,
-    crossharSel: 2,
-    crosshairSize: .5,
-  })
-  
-  var camSel = 0
-  var minVel = 0
-  var maxVel = 5
-  
-  if(autopilotOnByDefault) jets[0].autopilot = true
-  
-  window.Draw = () => {
-    var t = renderer.frameCount / 60
-    renderer.Clear()
-    
-    
-    jets.map((v, i)=>{ 
-      if(v.autopilot && !i){
-        if(v.keys[65] && v.keyTimers[65]<t){
-          v.autopilot = false
-          v.keyTimers[65] = t+keyTimerInterval
+        x1 = tx
+        y1 = ty
+        z1 = tz
+        x2 = jets[idx].x
+        y2 = jets[idx].y
+        z2 = jets[idx].z
+        p1 = Math.atan2(x2-x1,z2-z1)
+        p2 = jets[idx].yaw
+        while(Math.abs(p1-p2)>Math.PI){
+          p1 += Math.PI * (p1 < p2 ? 2 : -2)
         }
-        if(v.autopilot){
-          DoKeys(0)
-        }
-      }else{
-        DoKeys(i)
-      }
-    })
-    
-    d = Math.hypot(jets[camSel].vx,
-                   jets[camSel].vy,
-                   jets[camSel].vz) + .0001
-    x = 0
-    y = -.8
-    z = 2 + d * 2
-    p = Math.atan2(y,z) + jets[camSel].pitch
-    d = Math.hypot(y,z)
-    y = S(p) * d
-    z = C(p) * d
-    p = Math.atan2(x,z) + jets[camSel].yaw
-    d = Math.hypot(x,z)
-    x = S(p) * d
-    z = C(p) * d
-    renderer.x = -jets[camSel].x + x
-    renderer.y = -jets[camSel].y + y
-    renderer.z = -jets[camSel].z + z
-    renderer.yaw = -jets[camSel].yaw
-    renderer.pitch = -jets[camSel].pitch
-    
-    
-    
-    shapes.forEach(shape => {
-      switch(shape.name){
-        case 'background':
-          shape.x = -renderer.x
-          shape.y = -renderer.y
-          shape.z = -renderer.z
-          renderer.Draw(shape)
-        break
-        case 'jet':
-          //shape.yaw += .005
-          var x1, y1, z1, x2, y2, z2
-          var p1, p2, tx, ty, tz
-          var thrusterShape = shapes.filter(v=>v.name=='thruster')[0]
-          shape.shapeData.map((subShape, sIdx) => {
-            if(sIdx < jets.length){
-              jets[sIdx].velocity = Math.hypot(jets[sIdx].vx,
-                                               jets[sIdx].vy,
-                                               jets[sIdx].vz)
-              if(showHUD){
-                x1 = jets[sIdx].x
-                y1 = jets[sIdx].y
-                z1 = jets[sIdx].z
-                var ar = Coordinates.GetShaderCoord(x1, y1, z1,
-                                       { x: 0, y: 0, z: 0,
-                                       roll: 0, pitch: 0, yaw: 0 },
-                                       renderer)
-                if(ar){
-                  jets[sIdx].marqPos.x += (ar[0]-jets[sIdx].marqPos.x)/5
-                  jets[sIdx].marqPos.y += (ar[1]-jets[sIdx].marqPos.y)/5
-                  jets[sIdx].marqPos.z += (ar[2]-jets[sIdx].marqPos.z)/5
-                  var a = [
-                    jets[sIdx].marqPos.x,
-                    jets[sIdx].marqPos.y,
-                    jets[sIdx].marqPos.z,
-                  ]
-                  var s = Math.max(100, 1000 / (1+a[2]))
-                  ctx.drawImage(jetMarquis, a[0]-s/2, a[1]-s/2,s,s)
-                  var fs = s/4
-                  var ls = fs*2
-                  /*ctx.beginPath()
-                  ctx.lineTo(a[0]+ls*(a[0]<w/2?1:-1),
-                             a[1]+ls*(a[1]>h/2?1:-1))
-                  ctx.lineTo(a[0]+ls*1.25*(a[0]<w/2?1:-1),
-                             a[1]+ls*1.25*(a[1]>h/2?1:-1))
-                  ctx.lineTo(a[0]+ls*1.5*(a[0]<w/2?1:-1),
-                             a[1]+ls*1.25*(a[1]>h/2?1:-1))
-                  ctx.lineWidth = 10
-                  ctx.strokeStyle = '#f044'
-                  ctx.stroke()
-                  ctx.lineWidth /= 3
-                  ctx.strokeStyle = '#f04'
-                  ctx.stroke()
-                  ctx.strokeRect(a[0]+ls*1.5*(a[0]<w/2?1:-1),
-                             a[1]+ls*1.25*(a[1]>h/2?1:-1),
-                             ls*2*(a[0]<w/2?1:-1),
-                             ls*1*(a[1]>h/2?1:-1))
-                  ctx.fillStyle = '#401c'
-                  ctx.fillRect(a[0]+ls*1.5*(a[0]<w/2?1:-1),
-                             a[1]+ls*1.25*(a[1]>h/2?1:-1),
-                             ls*2*(a[0]<w/2?1:-1),
-                             ls*1*(a[1]>h/2?1:-1))
-                  var fs_ = fs/2
-                  ctx.font = fs_ + 'px monospace'
-                  ctx.fillStyle = '#fff'
-                  var x1 = a[0]+fs*2*1.5*(a[0]<w/2?1:-1)
-                  var y1 = a[1]+fs*2*1.25*(a[1]>h/2?1:-1)
-                  var x2 = x1 + fs*2*2*(a[0]<w/2?1:-1)
-                  var y2 = y1 + fs*2*1*(a[1]>h/2?1:-1)
-                  x = x1 < x2 ? x1 : x2
-                  y = y1 + (a[1]>h/2 ? fs/1.25/2 : -fs*1.25*1.25)
-                  ctx.textAlign = 'left'//a[0]>w/2 ? 'left' : 'right'
-                  var text = `${jets[sIdx].name}-
-score ${jets[sIdx].score}
-`
-                  text.split('\n').forEach((line, lIdx) =>{
-                    ctx.fillText(line, x, y + fs_*lIdx)
-                  })
-                  */
-                }
-              }
-              if(sIdx){ // AI PLAYERS
-                DoAutopilot(sIdx)
-              }else{ // human player
-                if(jets[sIdx].autopilot){
-                  var fs = 64
-                  ctx.font = (fs) + 'px monospace'
-                  ctx.textAlign = 'center'
-                  ctx.strokeStyle = `hsla(${0},99%,0%,${.5+C(t*8)/2})`
-                  ctx.lineWidth = 2
-                  ctx.strokeText('AUTOPILOT ON',w/2, fs*2)
-                  ctx.fillStyle = `hsla(${0},99%,50%,${.5+C(t*8)/2})`
-                  ctx.fillText('AUTOPILOT ON',w/2, fs*2)
-                  
-                  if(checkpoints.length){
-                    DoAutopilot(0)
-                  }else{
-                    // apply brakes
-                    jets[sIdx].autopilot = false
-                    jets[sIdx].keys[20] = false
-                    jets[sIdx].keys[16] = true
-                    setTimeout(()=>{
-                      jets[sIdx].keys[16] = false
-                    }, 2000)
-                  }
-                }
-              }
-            
-              jets[sIdx].pitch = Math.min(Math.PI/2, Math.max(-Math.PI/2, jets[sIdx].pitch))
-
-              subShape.x = jets[sIdx].x - subShape.ox
-              subShape.y = jets[sIdx].y - subShape.oy
-              subShape.z = jets[sIdx].z - subShape.oz
-              
-              var d1 = Math.hypot(jets[sIdx].vx,jets[sIdx].vy,jets[sIdx].vz) + .000001
-              x=0
-              y=0
-              z=d1
-              p = Math.atan2(y,z) + jets[sIdx].pitch
-              d = Math.hypot(y,z)
-              y = S(p) * d
-              z = C(p) * d
-              p = Math.atan2(x,z) + jets[sIdx].yaw
-              d = Math.hypot(x,z)
-              x = S(p) * d
-              z = C(p) * d
-              jets[sIdx].vx += (x-jets[sIdx].vx) / 10
-              jets[sIdx].vy += (y-jets[sIdx].vy) / 10
-              jets[sIdx].vz += (z-jets[sIdx].vz) / 10
-
-              var d2 = Math.min(maxVel, Math.max(d1, minVel))
-              jets[sIdx].vx /= d1
-              jets[sIdx].vy /= d1
-              jets[sIdx].vz /= d1
-              jets[sIdx].vx *= d2
-              jets[sIdx].vy *= d2
-              jets[sIdx].vz *= d2
-
-              if(d1 > .2) for(var m = 3; m--;){
-                switch(m){
-                  case 0:
-                  case 1:
-                    x = 1.6 * (m ? -1: 1)
-                    y = -.1
-                    z = -.3
-                  break
-                  case 2:
-                    x = 0
-                    y = -.05
-                    z = -1.33
-                  break
-                }
-                p = Math.atan2(x,y) + jets[sIdx].roll * 16
-                d = Math.hypot(x,y)
-                x = S(p) * d
-                y = C(p) * d
-                p = Math.atan2(y,z) + jets[sIdx].pitch
-                d = Math.hypot(y,z)
-                y = S(p) * d
-                z = C(p) * d
-                p = Math.atan2(x,z) + jets[sIdx].yaw
-                d = Math.hypot(x,z)
-                x = S(p) * d
-                z = C(p) * d
-                var rgba = m < 2 ? [0,.6,.8,.1] : [.5,.3,.1,.2]
-                SpawnSmoke(subShape.x+subShape.ox+x,
-                           subShape.y+subShape.oy+y,
-                           subShape.z+subShape.oz+z,
-                           subShape.x+subShape.ox+x+jets[sIdx].vx,
-                           subShape.y+subShape.oy+y+jets[sIdx].vy,
-                           subShape.z+subShape.oz+z+jets[sIdx].vz,
-                           rgba
-                )
-              }else{
-                jets[sIdx].rollv /= 1.05
-                jets[sIdx].pitchv /= 1.05
-                jets[sIdx].yawv /= 1.05
-                jets[sIdx].vx /= 1.05
-                jets[sIdx].vy /= 1.05
-                jets[sIdx].vz /= 1.05
-              }
-
-              var flip = jets[sIdx].pitch > Math.PI/2 || jets[sIdx] < -Math.PI/2 ? -1 : 1
-              subShape.roll = (jets[sIdx].roll = (jets[sIdx].rollv /= 1.1)/5) + (jets[sIdx].overroll/=1.1)*1.1 * flip
-              //jets[sIdx].pitch = subShape.pitch = jets[sIdx].pitchv /= 1.1
-              subShape.yaw = jets[sIdx].yaw += jets[sIdx].rollv / 10
-              jets[sIdx].yawv /= 1.1
-              subShape.pitch = (jets[sIdx].pitch += (jets[sIdx].pitchv /= 1.1) / 20) + (jets[sIdx].overpitch/=1.1)*.5
-              jets[sIdx].pitch /= jets[sIdx].pitch > 0 ? 1.0025 : 1.001
-              
-              jets[sIdx].x += jets[sIdx].vx
-              jets[sIdx].y += jets[sIdx].vy
-              jets[sIdx].z += jets[sIdx].vz
-              if(jets[sIdx].thrusting){
-
-                for(var i = 0; i < thrusterShape.vertices.length; i+=3){
-                  var idx = i + thrusterShape.stride * sIdx
-                  x = thrusterBaseShape[i+0]
-                  y = thrusterBaseShape[i+1]
-                  z = (thrusterBaseShape[i+2] + 1.3) * (jets[sIdx].velocity / 3 + C(t*32*C(t*8))/6+.125)
-                  thrusterShape.vertices[idx+0] =
-                    thrusterShape.vstate[idx+0] = x + subShape.ox
-                  thrusterShape.vertices[idx+1] = 
-                    thrusterShape.vstate[idx+1] = y + subShape.oy
-                  thrusterShape.vertices[idx+2] = 
-                    thrusterShape.vstate[idx+2] = z + subShape.oz - 1.3
-                }
-
-                thrusterShape.shapeData[sIdx].x = subShape.x
-                thrusterShape.shapeData[sIdx].y = subShape.y
-                thrusterShape.shapeData[sIdx].z = subShape.z
-                thrusterShape.shapeData[sIdx].roll = subShape.roll
-                thrusterShape.shapeData[sIdx].pitch = subShape.pitch
-                thrusterShape.shapeData[sIdx].yaw = subShape.yaw
-              }else{
-                thrusterShape.shapeData[sIdx].x = 0
-                thrusterShape.shapeData[sIdx].y = 0
-                thrusterShape.shapeData[sIdx].z = 0
-              }
-            }else{
-              subShape.x = 0
-              subShape.y = 0
-              subShape.z = 0
-            }
-          })
-          renderer.Draw(shape)
-        break
-        case 'particles':
-          var ar = shape.shader.datasets[0].optionalAttributes[0].value
-          smoke = smoke.filter(v=>v.life > 0)
-          for(var i = 0; i < shape.vertices.length; i += 3){
-            var G = 250
-            var j = i/3
-            var cidx = j*4
-            if(j < 250){
-              x = shape.vertices[i+0]
-              y = shape.vertices[i+1]
-              z = shape.vertices[i+2]
-              
-              while(x+renderer.x > G/2) x-=G
-              while(x+renderer.x < -G/2) x+=G
-              while(y+renderer.y > G/2) y-=G
-              while(y+renderer.y < -G/2) y+=G
-              while(z+renderer.z > G/2) z-=G
-              while(z+renderer.z < -G/2) z+=G
-              
-              shape.vertices[i+0] = x
-              shape.vertices[i+1] = y
-              shape.vertices[i+2] = z
-              
-              ar[cidx+0] = .2
-              ar[cidx+1] = .65
-              ar[cidx+2] = 1
-              ar[cidx+3] = 1 / (1+(1+Math.hypot(
-                                              x+renderer.x,
-                                              y+renderer.y,
-                                              z+renderer.z
-                                             ))**10/1e20)
-            }else{
-              var idx = j - 250
-              if(idx < smoke.length && Math.hypot(
-                          jets[camSel].x-smoke[idx].x,
-                          jets[camSel].y-smoke[idx].y,
-                          jets[camSel].z-smoke[idx].z
-              ) > 6.5){
-                shape.vertices[i+0] = smoke[idx].x += smoke[idx].vx
-                shape.vertices[i+1] = smoke[idx].y += smoke[idx].vy
-                shape.vertices[i+2] = smoke[idx].z += smoke[idx].vz
-                smoke[idx].life -= .0033
-                ar[cidx+0] = smoke[idx].rgba[0]
-                ar[cidx+1] = smoke[idx].rgba[1]
-                ar[cidx+2] = smoke[idx].rgba[2]
-                ar[cidx+3] = smoke[idx].life ** .5 * smoke[idx].rgba[3]
-              }else{
-                shape.vertices[i+0] = 1e5
-                shape.vertices[i+1] = 1e5
-                shape.vertices[i+2] = 1e5
-              }
-            }
+        if(Rn()<1){
+          var p1 = Math.atan2(x2-x1, z2-z1) + Math.PI
+          var p2 = Math.atan2(S(q=jets[idx].yaw),C(q))
+          if(Math.abs(p2-p1)>Math.PI){
+            p1 += p1 < p2 ? Math.PI*2 : -Math.PI*2
           }
-          if(showSmoke){
-            renderer.Draw(shape)
-          }
-        break
-        case 'thruster':
-          if(jets.filter(v=>v.thrusting).length){
-            renderer.Draw(shape)
-          }
-        break
-        case 'flashes':
-          flashes.map(v => v.life -= v.redRate)
-          flashes = flashes.filter(v => v.life > 0)
-          shape.shapeData.map((subShape, sIdx) => {
-            subShape.ox = 0
-            subShape.oy = 0
-            subShape.oz = 0
-            if(sIdx < flashes.length){
-              var yaw = Math.atan2(flashes[sIdx].x+renderer.x,
-                                   flashes[sIdx].z+renderer.z)
-              var pitch = -Math.acos((flashes[sIdx].y+renderer.y) /
-                                     (Math.hypot(flashes[sIdx].x+renderer.x,
-                                                 flashes[sIdx].y+renderer.y,
-                                                 flashes[sIdx].z+renderer.z)+.001)) - Math.PI/2
-              for(var i = 0; i < baseFlashShape.length; i += 3){
-                x = baseFlashShape[i+0] * flashes[sIdx].life
-                y = baseFlashShape[i+1] * flashes[sIdx].life
-                z = baseFlashShape[i+2] * flashes[sIdx].life
-                p = Math.atan2(y,z) + pitch
-                d = Math.hypot(y,z)
-                y = S(p) * d
-                z = C(p) * d
-                p = Math.atan2(x,z) + yaw
-                d = Math.hypot(x,z)
-                x = S(p) * d
-                z = C(p) * d
-                x += flashes[sIdx].x
-                y += flashes[sIdx].y
-                z += flashes[sIdx].z
-                var idx = i + shape.stride * sIdx
-                shape.vstate[idx+0] = shape.vertices[idx+0] = x
-                shape.vstate[idx+1] = shape.vertices[idx+1] = y
-                shape.vstate[idx+2] = shape.vertices[idx+2] = z
-              }
-            }else{
-              for(var i = 0; i < baseFlashShape.length; i += 3){
-                x = baseFlashShape[i+0] * ls
-                y = baseFlashShape[i+1] * ls
-                z = baseFlashShape[i+2] * ls
-                p = Math.atan2(y,z) + pitch
-                d = Math.hypot(y,z)
-                y = S(p) * d
-                z = C(p) * d
-                p = Math.atan2(x,z) + yaw
-                d = Math.hypot(x,z)
-                x = S(p) * d
-                z = C(p) * d
-                x += 1e5
-                y += 1e5
-                z += 1e5
-                var idx = i + shape.stride * sIdx
-                shape.vstate[idx+0] = shape.vertices[idx+0] = x
-                shape.vstate[idx+1] = shape.vertices[idx+1] = y
-                shape.vstate[idx+2] = shape.vertices[idx+2] = z
-              }
-            }
-          })
-          renderer.Draw(shape)
-        break
-        case 'main':
-          renderer.Draw(shape)
-        break
-        case 'checkpoint':
-          ctx.textAlign = 'center'
           
-          var fs
-          shape.shapeData.map((subShape, sIdx) => {
-            subShape.ox = 0
-            subShape.oy = 0
-            subShape.oz = 0
-            if(sIdx < checkpoints.length){
-              var ls = 1+(.5 + C(t*16+Math.PI*2/checkpoints.length*sIdx)/3)
-              x1 = checkpoints[sIdx].x
-              y1 = checkpoints[sIdx].y
-              z1 = checkpoints[sIdx].z
-              
-              if(showHUD){
-                /*var ar = Coordinates.GetShaderCoord(x1,y1,z1,{
-                  x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0,
-                },renderer)
-                ctx.font = (fs=Math.max(16, Math.min(64, (5000/ar[2]))))+'px monospace'
-                ctx.fillStyle = '#8f2'
-                ctx.strokeStyle = '#000'
-                ctx.lineWidth = 3
-                ctx.strokeText(checkpoints[sIdx].oid, ar[0], ar[1]+fs/2.33)
-                ctx.fillText(checkpoints[sIdx].oid, ar[0], ar[1]+fs/2.33)
-                */
-              }
-              
-              var yaw = Math.atan2(checkpoints[sIdx].x+renderer.x,
-                                   checkpoints[sIdx].z+renderer.z)
-              var pitch = -Math.acos((checkpoints[sIdx].y+renderer.y) /
-                                     (Math.hypot(checkpoints[sIdx].x+renderer.x,
-                                                 checkpoints[sIdx].y+renderer.y,
-                                                 checkpoints[sIdx].z+renderer.z)+.001)) - Math.PI/2
-              for(var i = 0; i < baseCheckpointShape.length; i += 3){
-                x = baseCheckpointShape[i+0] * ls
-                y = baseCheckpointShape[i+1] * ls
-                z = baseCheckpointShape[i+2] * ls
-                p = Math.atan2(y,z) + pitch
-                d = Math.hypot(y,z)
-                y = S(p) * d
-                z = C(p) * d
-                p = Math.atan2(x,z) + yaw
-                d = Math.hypot(x,z)
-                x = S(p) * d
-                z = C(p) * d
-                x += checkpoints[sIdx].x
-                y += checkpoints[sIdx].y
-                z += checkpoints[sIdx].z
-                var idx = i + shape.stride * sIdx
-                shape.vstate[idx+0] = shape.vertices[idx+0] = x
-                shape.vstate[idx+1] = shape.vertices[idx+1] = y
-                shape.vstate[idx+2] = shape.vertices[idx+2] = z
-              }
-              
-              jets.map((v,i) => {
-                d = Math.hypot(v.x-x1, v.y-y1, v.z-z1)
-                if(d < 12){
-                  SpawnFlash(x1,y1,z1)
-                  v.score++
-                  if(i == camSel){
-                    goal.pause()
-                    goal.currentTime = 0
-                    if(!muted) goal.play()
-                  }
-                  
-                  checkpoints = checkpoints.filter((v,i)=>i!=sIdx)
-                }
-              })
-            }else{
-              for(var i = 0; i < baseCheckpointShape.length; i += 3){
-                x = baseCheckpointShape[i+0] * ls
-                y = baseCheckpointShape[i+1] * ls
-                z = baseCheckpointShape[i+2] * ls
-                p = Math.atan2(y,z) + pitch
-                d = Math.hypot(y,z)
-                y = S(p) * d
-                z = C(p) * d
-                p = Math.atan2(x,z) + yaw
-                d = Math.hypot(x,z)
-                x = S(p) * d
-                z = C(p) * d
-                x += 1e5
-                y += 1e5
-                z += 1e5
-                var idx = i + shape.stride * sIdx
-                shape.vstate[idx+0] = shape.vertices[idx+0] = x
-                shape.vstate[idx+1] = shape.vertices[idx+1] = y
-                shape.vstate[idx+2] = shape.vertices[idx+2] = z
-              }
-            }
-          })
-
-          renderer.Draw(shape)
+          //jets[idx].rollv += (p1 - p2) / 15
+          //jets[idx].overroll += (p1 - p2) / 15
           
-        break
-        case 'terrain':
-          shape.shapeData.map((subShape, sIdx) => {
-            x = subShape.wx
-            y = subShape.wy
-            z = subShape.wz
-            if(jets[camSel].x-x>tcl*tsp/2)subShape.x += tcl*tsp/1
-            if(jets[camSel].x-x<-tcl*tsp/2)subShape.x -= tcl*tsp/1
-            if(jets[camSel].z-z>tbr*tsp/2)subShape.z += tbr*tsp/1
-            if(jets[camSel].z-z<-tbr*tsp/2)subShape.z -= tbr*tsp/1
-          })
-          var ar = terrainShader.datasets[0].optionalAttributes[0].value
-          for(var i = 0; i < ar.length; i += 1){
-            var idx = i*3
-            x = shape.vertices[idx+0]
-            y = shape.vertices[idx+1]
-            z = shape.vertices[idx+2]
-            //ar[i+0] = //1
-            //ar[i+1] = //0
-            //ar[i+2] = //0
-            ar[i] = 1 / (1+Math.hypot(x+renderer.x,
-                                        //y+renderer.y,
-                                        z+renderer.z)**8/6e17)
-          }
-          //shape.colorMix = 0
-          renderer.Draw(shape)
-        break
-        default:
-          //renderer.Draw(shape)
-        break
-      }
-    })
-    
-    if(showHUD){
-      if(checkpoints.length){
-        var a = []
-        checkpoints.map((v,i) => {
-          var d_ = Math.round(Math.hypot(v.x - jets[camSel].x,
-                                         v.y - jets[camSel].y,
-                                         v.z - jets[camSel].z)+.001)/1
-          var ar = Coordinates.GetShaderCoord(v.x,v.y,v.z,{
-            x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0}, renderer)
-          if(ar){
-            a.push({ d_, i })
-          }
-        })
-        var checkpointDistancesToShow = jets[camSel].autopilot ?
-                            1 : Math.min(6, checkpoints.length)
-        a.sort((a,b) => a.d_ - b.d_ )
-        ctx.fillStyle = '#ff12'
-        ctx.fillRect(36, 130, 90, 52*checkpointDistancesToShow)
-        ctx.lineWidth = 2
-        ctx.strokeStyle = '#408a'
-        ctx.strokeRect(36, 130, 90, 52*checkpointDistancesToShow)
-        ctx.font = '24px monospace'
-        ctx.fillStyle = '#ff0'
-        ctx.textAlign = 'left'
-        if(jets[camSel].autopilot){
-          ctx.fillText('autopilot', 20, 76)
-          ctx.fillText('target', 20, 100)
-        }else{
-          ctx.fillText('nearest', 20, 76)
-          ctx.fillText('targets', 20, 100)
+          var pv = p1 - p2
+          var pv2 = Math.min(.25, Math.abs(pv))
+          jets[idx].rollv /= 1.5
+          jets[idx].rollv += pv2 * (pv < 0 ? -1 : 1)
+          jets[idx].overroll += (pv2 * (pv < 0 ? -1 : 1))*.5
+          
+          
+          d = Math.acos((y2-y1)/(Math.hypot(x2-x1,y2-y1,z2-z1)+.0001)+.00001) - Math.PI/2
+          
+          var pv = d - jets[idx].pitch
+          var pv2 = Math.min(.066, Math.abs(pv))
+          jets[idx].pitch += pv2 * (pv < 0 ? -1 : 1)
+          jets[idx].overpitch += (pv2 * (pv < 0 ? -1 : 1))*2
         }
-        ctx.fillStyle = '#884c'
-        ctx.font = '18px monospace'
-        ctx.fillText('distance', 40, 150)
-        ctx.font = '24px monospace'
-        checkpoints.map((q, j) => {
-          if(j<checkpointDistancesToShow && j<a.length){
-            var i = a[j].i
-            var v = checkpoints[i]
-            var x1 = 1
-            var y1 = 9/(22) * (j+.5) + 1.2
-            var ar = Coordinates.GetShaderCoord(v.x,v.y,v.z,{
-              x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0}, renderer)
-            if(ar){
-              var x2 = ar[0] / 120
-              var y2 = ar[1] / 120
-              //if(x2 > 8) x1 = 16-x1
-              var geometryData = [ [x1,y1], [x2,y2] ]
-              Coordinates.CurveTo(renderer, {
-                geometryData: [geometryData],
-                steps: 30,
-                alignment: 'horizontal',
-                omitShape: true
-              }).then(res => {
-                ctx.fillStyle = '#fff8'
-                ctx.textAlign = 'left'
-                ctx.strokeStyle = '#0008'
-                ctx.lineWidth = 3
-                ctx.strokeText(a[j].d_, x1*120-64, y1*120+6)
-                ctx.fillText(a[j].d_, x1*120-64, y1*120+6)
-                ctx.beginPath()
-                res.map(v => {
-                  ctx.lineTo(v[0]*120, v[1]*120)
-                })
-                ctx.strokeStyle = `hsla(${100-100/(checkpointDistancesToShow-0)*j},99%,${j?50:75}%,${.4*(j?.5:1)})`
-                ctx.lineWidth = 8
-                ctx.stroke()
-                ctx.strokeStyle = `hsla(${100-100/(checkpointDistancesToShow-0)*j},99%,60%,${.6*(j?.5:1)})`
-                ctx.lineWidth = 2
-                ctx.stroke()
-                
-                ctx.lineWidth = 4
-                ctx.strokeStyle = '#f084'
-                var s = 25
-                x = res[res.length-1][0]*120-s/2
-                y = res[res.length-1][1]*120-s/2
-                ctx.strokeRect(x,y,s,s)
-              })
-            }
-          }
-        })
       }
       
-      
-      var a2 = []
-      jets.map((v,i) => {
-        var d_ = Math.round(Math.hypot(v.x - jets[camSel].x,
-                                       v.y - jets[camSel].y,
-                                       v.z - jets[camSel].z)*1)+.001
-        var ar = Coordinates.GetShaderCoord(v.x,v.y,v.z,{
-          x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0}, renderer)
-        //if(ar){
-          a2.push({ d_, i, score: v.score, name: v.name })
-        //}
+      if(1) Coordinates.LoadFPSControls(renderer, {
+        flyMode: true,
+        mSpeed: 1,
+        useKeys: false,
+        showCrosshair: true,
+        crossharSel: 2,
+        crosshairSize: .5,
       })
-      //a2.sort((a,b) => a.d_ - b.d_ )
-      a2.sort((a,b) => b.score - a.score )
-      ctx.fillStyle = '#1ff2'
-      ctx.fillRect(w-140-36, 130, 140, 52*(initJets+1))
-      ctx.lineWidth = 2
-      ctx.strokeStyle = '#0f4a'
-      ctx.strokeRect(w-140-36, 130, 140, 52*(initJets+1))
-      ctx.font = '24px monospace'
-      ctx.fillStyle = '#ff0'
-      ctx.textAlign = 'right'
-      //ctx.fillText('jets', w-90-20, 76)
-      ctx.fillText('jets', w-20, 100)
-      ctx.fillStyle = '#884c'
-      ctx.font = '18px monospace'
-      ctx.fillText('score, name', w-45, 150)
-      ctx.font = '24px monospace'
-      if(1)jets.map((q, j) => {
-        if(j<initJets+1 && j<a2.length){
-          var i = a2[j].i
-          var v = jets[i]
-          var x1 = 15
-          var y1 = 9/(22) * (j+.5) + 1.2
-          var ar = Coordinates.GetShaderCoord(v.x,v.y,v.z,{
-            x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0}, renderer)
-          if(ar){
-            //var x2 = ar[0] / 120
-            //var y2 = ar[1] / 120
-            var x2 = v.marqPos.x/120
-            var y2 = v.marqPos.y/120
-            //if(x2 > 8) x1 = 16-x1
-            var geometryData = [ [x1-.5,y1], [x2,y2] ]
-            Coordinates.CurveTo(renderer, {
-              geometryData: [geometryData],
-              steps: 30,
-              alignment: 'horizontal',
-              omitShape: true
-            }).then(res => {
-              ctx.beginPath()
-              res.map(v => {
-                ctx.lineTo(v[0]*120, v[1]*120)
+      
+      var camSel = 0
+      var minVel = 0
+      var maxVel = 5
+      
+      if(autopilotOnByDefault) jets[0].autopilot = true
+      
+      window.Draw = () => {
+        var t = renderer.frameCount / 60
+        renderer.Clear()
+        
+        
+        jets.map((v, i)=>{ 
+          if(v.autopilot && !i){
+            if(v.keys[65] && v.keyTimers[65]<t){
+              v.autopilot = false
+              v.keyTimers[65] = t+keyTimerInterval
+            }
+            if(v.autopilot){
+              DoKeys(0)
+            }
+          }else{
+            DoKeys(i)
+          }
+        })
+        
+        d = Math.hypot(jets[camSel].vx,
+                       jets[camSel].vy,
+                       jets[camSel].vz) + .0001
+        x = 0
+        y = -.8
+        z = 2 + d * 2
+        p = Math.atan2(y,z) + jets[camSel].pitch
+        d = Math.hypot(y,z)
+        y = S(p) * d
+        z = C(p) * d
+        p = Math.atan2(x,z) + jets[camSel].yaw
+        d = Math.hypot(x,z)
+        x = S(p) * d
+        z = C(p) * d
+        renderer.x = -jets[camSel].x + x
+        renderer.y = -jets[camSel].y + y
+        renderer.z = -jets[camSel].z + z
+        renderer.yaw = -jets[camSel].yaw
+        renderer.pitch = -jets[camSel].pitch
+        
+        
+        
+        shapes.forEach(shape => {
+          switch(shape.name){
+            case 'background':
+              shape.x = -renderer.x
+              shape.y = -renderer.y
+              shape.z = -renderer.z
+              renderer.Draw(shape)
+            break
+            case 'jet':
+              //shape.yaw += .005
+              var x1, y1, z1, x2, y2, z2
+              var p1, p2, tx, ty, tz
+              var thrusterShape = shapes.filter(v=>v.name=='thruster')[0]
+              shape.shapeData.map((subShape, sIdx) => {
+                if(sIdx < jets.length){
+                  jets[sIdx].velocity = Math.hypot(jets[sIdx].vx,
+                                                   jets[sIdx].vy,
+                                                   jets[sIdx].vz)
+                  if(showHUD){
+                    x1 = jets[sIdx].x
+                    y1 = jets[sIdx].y
+                    z1 = jets[sIdx].z
+                    var ar = Coordinates.GetShaderCoord(x1, y1, z1,
+                                           { x: 0, y: 0, z: 0,
+                                           roll: 0, pitch: 0, yaw: 0 },
+                                           renderer)
+                    if(ar){
+                      jets[sIdx].marqPos.x += (ar[0]-jets[sIdx].marqPos.x)/5
+                      jets[sIdx].marqPos.y += (ar[1]-jets[sIdx].marqPos.y)/5
+                      jets[sIdx].marqPos.z += (ar[2]-jets[sIdx].marqPos.z)/5
+                      var a = [
+                        jets[sIdx].marqPos.x,
+                        jets[sIdx].marqPos.y,
+                        jets[sIdx].marqPos.z,
+                      ]
+                      var s = Math.max(100, 1000 / (1+a[2]))
+                      ctx.drawImage(jetMarquis, a[0]-s/2, a[1]-s/2,s,s)
+                      var fs = s/4
+                      var ls = fs*2
+                      /*ctx.beginPath()
+                      ctx.lineTo(a[0]+ls*(a[0]<w/2?1:-1),
+                                 a[1]+ls*(a[1]>h/2?1:-1))
+                      ctx.lineTo(a[0]+ls*1.25*(a[0]<w/2?1:-1),
+                                 a[1]+ls*1.25*(a[1]>h/2?1:-1))
+                      ctx.lineTo(a[0]+ls*1.5*(a[0]<w/2?1:-1),
+                                 a[1]+ls*1.25*(a[1]>h/2?1:-1))
+                      ctx.lineWidth = 10
+                      ctx.strokeStyle = '#f044'
+                      ctx.stroke()
+                      ctx.lineWidth /= 3
+                      ctx.strokeStyle = '#f04'
+                      ctx.stroke()
+                      ctx.strokeRect(a[0]+ls*1.5*(a[0]<w/2?1:-1),
+                                 a[1]+ls*1.25*(a[1]>h/2?1:-1),
+                                 ls*2*(a[0]<w/2?1:-1),
+                                 ls*1*(a[1]>h/2?1:-1))
+                      ctx.fillStyle = '#401c'
+                      ctx.fillRect(a[0]+ls*1.5*(a[0]<w/2?1:-1),
+                                 a[1]+ls*1.25*(a[1]>h/2?1:-1),
+                                 ls*2*(a[0]<w/2?1:-1),
+                                 ls*1*(a[1]>h/2?1:-1))
+                      var fs_ = fs/2
+                      ctx.font = fs_ + 'px monospace'
+                      ctx.fillStyle = '#fff'
+                      var x1 = a[0]+fs*2*1.5*(a[0]<w/2?1:-1)
+                      var y1 = a[1]+fs*2*1.25*(a[1]>h/2?1:-1)
+                      var x2 = x1 + fs*2*2*(a[0]<w/2?1:-1)
+                      var y2 = y1 + fs*2*1*(a[1]>h/2?1:-1)
+                      x = x1 < x2 ? x1 : x2
+                      y = y1 + (a[1]>h/2 ? fs/1.25/2 : -fs*1.25*1.25)
+                      ctx.textAlign = 'left'//a[0]>w/2 ? 'left' : 'right'
+                      var text = `${jets[sIdx].name}-
+    score ${jets[sIdx].score}
+    `
+                      text.split('\n').forEach((line, lIdx) =>{
+                        ctx.fillText(line, x, y + fs_*lIdx)
+                      })
+                      */
+                    }
+                  }
+                  if(sIdx){ // AI PLAYERS
+                    DoAutopilot(sIdx)
+                  }else{ // human player
+                    if(jets[sIdx].autopilot){
+                      var fs = 64
+                      ctx.font = (fs) + 'px monospace'
+                      ctx.textAlign = 'center'
+                      ctx.strokeStyle = `hsla(${0},99%,0%,${.5+C(t*8)/2})`
+                      ctx.lineWidth = 2
+                      ctx.strokeText('AUTOPILOT ON',w/2, fs*2)
+                      ctx.fillStyle = `hsla(${0},99%,50%,${.5+C(t*8)/2})`
+                      ctx.fillText('AUTOPILOT ON',w/2, fs*2)
+                      
+                      if(checkpoints.length){
+                        DoAutopilot(0)
+                      }else{
+                        // apply brakes
+                        jets[sIdx].autopilot = false
+                        jets[sIdx].keys[20] = false
+                        jets[sIdx].keys[16] = true
+                        setTimeout(()=>{
+                          jets[sIdx].keys[16] = false
+                        }, 2000)
+                      }
+                    }
+                  }
+                
+                  jets[sIdx].pitch = Math.min(Math.PI/2, Math.max(-Math.PI/2, jets[sIdx].pitch))
+
+                  subShape.x = jets[sIdx].x - subShape.ox
+                  subShape.y = jets[sIdx].y - subShape.oy
+                  subShape.z = jets[sIdx].z - subShape.oz
+                  
+                  var d1 = Math.hypot(jets[sIdx].vx,jets[sIdx].vy,jets[sIdx].vz) + .000001
+                  x=0
+                  y=0
+                  z=d1
+                  p = Math.atan2(y,z) + jets[sIdx].pitch
+                  d = Math.hypot(y,z)
+                  y = S(p) * d
+                  z = C(p) * d
+                  p = Math.atan2(x,z) + jets[sIdx].yaw
+                  d = Math.hypot(x,z)
+                  x = S(p) * d
+                  z = C(p) * d
+                  jets[sIdx].vx += (x-jets[sIdx].vx) / 10
+                  jets[sIdx].vy += (y-jets[sIdx].vy) / 10
+                  jets[sIdx].vz += (z-jets[sIdx].vz) / 10
+
+                  var d2 = Math.min(maxVel, Math.max(d1, minVel))
+                  jets[sIdx].vx /= d1
+                  jets[sIdx].vy /= d1
+                  jets[sIdx].vz /= d1
+                  jets[sIdx].vx *= d2
+                  jets[sIdx].vy *= d2
+                  jets[sIdx].vz *= d2
+
+                  if(d1 > .2) for(var m = 3; m--;){
+                    switch(m){
+                      case 0:
+                      case 1:
+                        x = 1.6 * (m ? -1: 1)
+                        y = -.1
+                        z = -.3
+                      break
+                      case 2:
+                        x = 0
+                        y = -.05
+                        z = -1.33
+                      break
+                    }
+                    p = Math.atan2(x,y) + jets[sIdx].roll * 16
+                    d = Math.hypot(x,y)
+                    x = S(p) * d
+                    y = C(p) * d
+                    p = Math.atan2(y,z) + jets[sIdx].pitch
+                    d = Math.hypot(y,z)
+                    y = S(p) * d
+                    z = C(p) * d
+                    p = Math.atan2(x,z) + jets[sIdx].yaw
+                    d = Math.hypot(x,z)
+                    x = S(p) * d
+                    z = C(p) * d
+                    var rgba = m < 2 ? [0,.6,.8,.2] : [.5,.3,.1,.4]
+                    SpawnSmoke(subShape.x+subShape.ox+x,
+                               subShape.y+subShape.oy+y,
+                               subShape.z+subShape.oz+z,
+                               subShape.x+subShape.ox+x+jets[sIdx].vx,
+                               subShape.y+subShape.oy+y+jets[sIdx].vy,
+                               subShape.z+subShape.oz+z+jets[sIdx].vz,
+                               rgba
+                    )
+                  }else{
+                    jets[sIdx].rollv /= 1.05
+                    jets[sIdx].pitchv /= 1.05
+                    jets[sIdx].yawv /= 1.05
+                    jets[sIdx].vx /= 1.05
+                    jets[sIdx].vy /= 1.05
+                    jets[sIdx].vz /= 1.05
+                  }
+
+                  var flip = jets[sIdx].pitch > Math.PI/2 || jets[sIdx] < -Math.PI/2 ? -1 : 1
+                  subShape.roll = (jets[sIdx].roll = (jets[sIdx].rollv /= 1.1)/5) + (jets[sIdx].overroll/=1.1)*1.1 * flip
+                  //jets[sIdx].pitch = subShape.pitch = jets[sIdx].pitchv /= 1.1
+                  subShape.yaw = jets[sIdx].yaw += jets[sIdx].rollv / 10
+                  jets[sIdx].yawv /= 1.1
+                  subShape.pitch = (jets[sIdx].pitch += (jets[sIdx].pitchv /= 1.1) / 20) + (jets[sIdx].overpitch/=1.1)*.5
+                  jets[sIdx].pitch /= jets[sIdx].pitch > 0 ? 1.0025 : 1.001
+                  
+                  jets[sIdx].x += jets[sIdx].vx
+                  jets[sIdx].y += jets[sIdx].vy
+                  jets[sIdx].z += jets[sIdx].vz
+                  if(jets[sIdx].thrusting){
+
+                    for(var i = 0; i < thrusterShape.vertices.length; i+=3){
+                      var idx = i + thrusterShape.stride * sIdx
+                      x = thrusterBaseShape[i+0]
+                      y = thrusterBaseShape[i+1]
+                      z = (thrusterBaseShape[i+2] + 1.3) * (jets[sIdx].velocity / 3 + C(t*32*C(t*8))/6+.125)
+                      thrusterShape.vertices[idx+0] =
+                        thrusterShape.vstate[idx+0] = x + subShape.ox
+                      thrusterShape.vertices[idx+1] = 
+                        thrusterShape.vstate[idx+1] = y + subShape.oy
+                      thrusterShape.vertices[idx+2] = 
+                        thrusterShape.vstate[idx+2] = z + subShape.oz - 1.3
+                    }
+
+                    thrusterShape.shapeData[sIdx].x = subShape.x
+                    thrusterShape.shapeData[sIdx].y = subShape.y
+                    thrusterShape.shapeData[sIdx].z = subShape.z
+                    thrusterShape.shapeData[sIdx].roll = subShape.roll
+                    thrusterShape.shapeData[sIdx].pitch = subShape.pitch
+                    thrusterShape.shapeData[sIdx].yaw = subShape.yaw
+                  }else{
+                    thrusterShape.shapeData[sIdx].x = 0
+                    thrusterShape.shapeData[sIdx].y = 0
+                    thrusterShape.shapeData[sIdx].z = 0
+                  }
+                }else{
+                  subShape.x = 0
+                  subShape.y = 0
+                  subShape.z = 0
+                }
               })
-              ctx.strokeStyle = `hsla(${200+100/(initJets+1)*j},99%,${j?50:75}%,${.4*(j?1:1)})`
-              ctx.lineWidth = 8
-              ctx.stroke()
-              ctx.strokeStyle = `hsla(${200+100/(initJets+1)*j},99%,60%,${.6*(j?1:1)})`
-              ctx.lineWidth = 2
-              ctx.stroke()
-              ctx.beginPath()
-              var ls = Math.max(20, 200 / (1+ar[2]))
-              for(var i = 6; i--;){
-                ctx.lineTo(x2*120+S(p=Math.PI*2/6*i+Math.PI/6)*ls,
-                           y2*120+C(p)*ls)
+              renderer.Draw(shape)
+            break
+            case 'particles':
+              var ar = shape.shader.datasets[0].optionalAttributes[0].value
+              smoke = smoke.filter(v=>v.life > 0)
+              for(var i = 0; i < shape.vertices.length; i += 3){
+                var G = 250
+                var j = i/3
+                var cidx = j*4
+                if(j < 250){
+                  x = shape.vertices[i+0]
+                  y = shape.vertices[i+1]
+                  z = shape.vertices[i+2]
+                  
+                  while(x+renderer.x > G/2) x-=G
+                  while(x+renderer.x < -G/2) x+=G
+                  while(y+renderer.y > G/2) y-=G
+                  while(y+renderer.y < -G/2) y+=G
+                  while(z+renderer.z > G/2) z-=G
+                  while(z+renderer.z < -G/2) z+=G
+                  
+                  shape.vertices[i+0] = x
+                  shape.vertices[i+1] = y
+                  shape.vertices[i+2] = z
+                  
+                  ar[cidx+0] = .2
+                  ar[cidx+1] = .65
+                  ar[cidx+2] = 1
+                  ar[cidx+3] = 1 / (1+(1+Math.hypot(
+                                                  x+renderer.x,
+                                                  y+renderer.y,
+                                                  z+renderer.z
+                                                 ))**10/1e20)
+                }else{
+                  var idx = j - 250
+                  if(idx < smoke.length && Math.hypot(
+                              jets[camSel].x-smoke[idx].x,
+                              jets[camSel].y-smoke[idx].y,
+                              jets[camSel].z-smoke[idx].z
+                  ) > 6.5){
+                    shape.vertices[i+0] = smoke[idx].x += smoke[idx].vx
+                    shape.vertices[i+1] = smoke[idx].y += smoke[idx].vy
+                    shape.vertices[i+2] = smoke[idx].z += smoke[idx].vz
+                    smoke[idx].life -= .0033
+                    ar[cidx+0] = smoke[idx].rgba[0]
+                    ar[cidx+1] = smoke[idx].rgba[1]
+                    ar[cidx+2] = smoke[idx].rgba[2]
+                    ar[cidx+3] = smoke[idx].life ** .5 * smoke[idx].rgba[3]
+                  }else{
+                    shape.vertices[i+0] = 1e5
+                    shape.vertices[i+1] = 1e5
+                    shape.vertices[i+2] = 1e5
+                  }
+                }
               }
-              ctx.globalAlpha  = .75
-              ctx.fillStyle = ctx.strokeStyle
-              ctx.fill()
-              ctx.globalAlpha = 1
+              if(showSmoke){
+                renderer.Draw(shape)
+              }
+            break
+            case 'thruster':
+              if(jets.filter(v=>v.thrusting).length){
+                renderer.Draw(shape)
+              }
+            break
+            case 'flashes':
+              flashes.map(v => v.life -= v.redRate)
+              flashes = flashes.filter(v => v.life > 0)
+              shape.shapeData.map((subShape, sIdx) => {
+                subShape.ox = 0
+                subShape.oy = 0
+                subShape.oz = 0
+                if(sIdx < flashes.length){
+                  var yaw = Math.atan2(flashes[sIdx].x+renderer.x,
+                                       flashes[sIdx].z+renderer.z)
+                  var pitch = -Math.acos((flashes[sIdx].y+renderer.y) /
+                                         (Math.hypot(flashes[sIdx].x+renderer.x,
+                                                     flashes[sIdx].y+renderer.y,
+                                                     flashes[sIdx].z+renderer.z)+.001)) - Math.PI/2
+                  for(var i = 0; i < baseFlashShape.length; i += 3){
+                    x = baseFlashShape[i+0] * flashes[sIdx].life
+                    y = baseFlashShape[i+1] * flashes[sIdx].life
+                    z = baseFlashShape[i+2] * flashes[sIdx].life
+                    p = Math.atan2(y,z) + pitch
+                    d = Math.hypot(y,z)
+                    y = S(p) * d
+                    z = C(p) * d
+                    p = Math.atan2(x,z) + yaw
+                    d = Math.hypot(x,z)
+                    x = S(p) * d
+                    z = C(p) * d
+                    x += flashes[sIdx].x
+                    y += flashes[sIdx].y
+                    z += flashes[sIdx].z
+                    var idx = i + shape.stride * sIdx
+                    shape.vstate[idx+0] = shape.vertices[idx+0] = x
+                    shape.vstate[idx+1] = shape.vertices[idx+1] = y
+                    shape.vstate[idx+2] = shape.vertices[idx+2] = z
+                  }
+                }else{
+                  for(var i = 0; i < baseFlashShape.length; i += 3){
+                    x = baseFlashShape[i+0] * ls
+                    y = baseFlashShape[i+1] * ls
+                    z = baseFlashShape[i+2] * ls
+                    p = Math.atan2(y,z) + pitch
+                    d = Math.hypot(y,z)
+                    y = S(p) * d
+                    z = C(p) * d
+                    p = Math.atan2(x,z) + yaw
+                    d = Math.hypot(x,z)
+                    x = S(p) * d
+                    z = C(p) * d
+                    x += 1e5
+                    y += 1e5
+                    z += 1e5
+                    var idx = i + shape.stride * sIdx
+                    shape.vstate[idx+0] = shape.vertices[idx+0] = x
+                    shape.vstate[idx+1] = shape.vertices[idx+1] = y
+                    shape.vstate[idx+2] = shape.vertices[idx+2] = z
+                  }
+                }
+              })
+              renderer.Draw(shape)
+            break
+            case 'main':
+              renderer.Draw(shape)
+            break
+            case 'checkpoint':
+              ctx.textAlign = 'center'
+              
+              var fs
+              shape.shapeData.map((subShape, sIdx) => {
+                subShape.ox = 0
+                subShape.oy = 0
+                subShape.oz = 0
+                if(sIdx < checkpoints.length){
+                  var ls = 1+(.5 + C(t*16+Math.PI*2/checkpoints.length*sIdx)/3)
+                  x1 = checkpoints[sIdx].x
+                  y1 = checkpoints[sIdx].y
+                  z1 = checkpoints[sIdx].z
+                  
+                  if(showHUD){
+                    /*var ar = Coordinates.GetShaderCoord(x1,y1,z1,{
+                      x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0,
+                    },renderer)
+                    ctx.font = (fs=Math.max(16, Math.min(64, (5000/ar[2]))))+'px monospace'
+                    ctx.fillStyle = '#8f2'
+                    ctx.strokeStyle = '#000'
+                    ctx.lineWidth = 3
+                    ctx.strokeText(checkpoints[sIdx].oid, ar[0], ar[1]+fs/2.33)
+                    ctx.fillText(checkpoints[sIdx].oid, ar[0], ar[1]+fs/2.33)
+                    */
+                  }
+                  
+                  var yaw = Math.atan2(checkpoints[sIdx].x+renderer.x,
+                                       checkpoints[sIdx].z+renderer.z)
+                  var pitch = -Math.acos((checkpoints[sIdx].y+renderer.y) /
+                                         (Math.hypot(checkpoints[sIdx].x+renderer.x,
+                                                     checkpoints[sIdx].y+renderer.y,
+                                                     checkpoints[sIdx].z+renderer.z)+.001)) - Math.PI/2
+                  for(var i = 0; i < baseCheckpointShape.length; i += 3){
+                    x = baseCheckpointShape[i+0] * ls
+                    y = baseCheckpointShape[i+1] * ls
+                    z = baseCheckpointShape[i+2] * ls
+                    p = Math.atan2(y,z) + pitch
+                    d = Math.hypot(y,z)
+                    y = S(p) * d
+                    z = C(p) * d
+                    p = Math.atan2(x,z) + yaw
+                    d = Math.hypot(x,z)
+                    x = S(p) * d
+                    z = C(p) * d
+                    x += checkpoints[sIdx].x
+                    y += checkpoints[sIdx].y
+                    z += checkpoints[sIdx].z
+                    var idx = i + shape.stride * sIdx
+                    shape.vstate[idx+0] = shape.vertices[idx+0] = x
+                    shape.vstate[idx+1] = shape.vertices[idx+1] = y
+                    shape.vstate[idx+2] = shape.vertices[idx+2] = z
+                  }
+                  
+                  jets.map((v,i) => {
+                    d = Math.hypot(v.x-x1, v.y-y1, v.z-z1)
+                    if(d < 12){
+                      SpawnFlash(x1,y1,z1)
+                      v.score++
+                      if(i == camSel){
+                        goal.pause()
+                        goal.currentTime = 0
+                        if(!muted) goal.play()
+                      }
+                      
+                      checkpoints = checkpoints.filter((v,i)=>i!=sIdx)
+                    }
+                  })
+                }else{
+                  for(var i = 0; i < baseCheckpointShape.length; i += 3){
+                    x = baseCheckpointShape[i+0] * ls
+                    y = baseCheckpointShape[i+1] * ls
+                    z = baseCheckpointShape[i+2] * ls
+                    p = Math.atan2(y,z) + pitch
+                    d = Math.hypot(y,z)
+                    y = S(p) * d
+                    z = C(p) * d
+                    p = Math.atan2(x,z) + yaw
+                    d = Math.hypot(x,z)
+                    x = S(p) * d
+                    z = C(p) * d
+                    x += 1e5
+                    y += 1e5
+                    z += 1e5
+                    var idx = i + shape.stride * sIdx
+                    shape.vstate[idx+0] = shape.vertices[idx+0] = x
+                    shape.vstate[idx+1] = shape.vertices[idx+1] = y
+                    shape.vstate[idx+2] = shape.vertices[idx+2] = z
+                  }
+                }
+              })
+
+              renderer.Draw(shape)
+              
+            break
+            case 'terrain':
+              shape.shapeData.map((subShape, sIdx) => {
+                x = subShape.wx
+                y = subShape.wy
+                z = subShape.wz
+                if(jets[camSel].x-x>tcl*tsp/2)subShape.x += tcl*tsp/1
+                if(jets[camSel].x-x<-tcl*tsp/2)subShape.x -= tcl*tsp/1
+                if(jets[camSel].z-z>tbr*tsp/2)subShape.z += tbr*tsp/1
+                if(jets[camSel].z-z<-tbr*tsp/2)subShape.z -= tbr*tsp/1
+              })
+              var ar = terrainShader.datasets[0].optionalAttributes[0].value
+              for(var i = 0; i < ar.length; i += 1){
+                var idx = i*3
+                x = shape.vertices[idx+0]
+                y = shape.vertices[idx+1]
+                z = shape.vertices[idx+2]
+                //ar[i+0] = //1
+                //ar[i+1] = //0
+                //ar[i+2] = //0
+                ar[i] = 1 / (1+Math.hypot(x+renderer.x,
+                                            //y+renderer.y,
+                                            z+renderer.z)**8/6e17)
+              }
+              //shape.colorMix = 0
+              renderer.Draw(shape)
+            break
+            default:
+              //renderer.Draw(shape)
+            break
+          }
+        })
+        
+        if(showHUD){
+          if(checkpoints.length){
+            var a = []
+            checkpoints.map((v,i) => {
+              var d_ = Math.round(Math.hypot(v.x - jets[camSel].x,
+                                             v.y - jets[camSel].y,
+                                             v.z - jets[camSel].z)+.001)/1
+              var ar = Coordinates.GetShaderCoord(v.x,v.y,v.z,{
+                x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0}, renderer)
+              if(ar){
+                a.push({ d_, i })
+              }
+            })
+            var checkpointDistancesToShow = jets[camSel].autopilot ?
+                                1 : Math.min(6, checkpoints.length)
+            a.sort((a,b) => a.d_ - b.d_ )
+            ctx.fillStyle = '#ff12'
+            ctx.fillRect(36, 130, 90, 52*checkpointDistancesToShow)
+            ctx.lineWidth = 2
+            ctx.strokeStyle = '#408a'
+            ctx.strokeRect(36, 130, 90, 52*checkpointDistancesToShow)
+            ctx.font = '24px monospace'
+            ctx.fillStyle = '#ff0'
+            ctx.textAlign = 'left'
+            if(jets[camSel].autopilot){
+              ctx.fillText('autopilot', 20, 76)
+              ctx.fillText('target', 20, 100)
+            }else{
+              ctx.fillText('nearest', 20, 76)
+              ctx.fillText('targets', 20, 100)
+            }
+            ctx.fillStyle = '#884c'
+            ctx.font = '18px monospace'
+            ctx.fillText('distance', 40, 150)
+            ctx.font = '24px monospace'
+            checkpoints.map((q, j) => {
+              if(j<checkpointDistancesToShow && j<a.length){
+                var i = a[j].i
+                var v = checkpoints[i]
+                var x1 = 1
+                var y1 = 9/(22) * (j+.5) + 1.2
+                var ar = Coordinates.GetShaderCoord(v.x,v.y,v.z,{
+                  x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0}, renderer)
+                if(ar){
+                  var x2 = ar[0] / 120
+                  var y2 = ar[1] / 120
+                  //if(x2 > 8) x1 = 16-x1
+                  var geometryData = [ [x1,y1], [x2,y2] ]
+                  Coordinates.CurveTo(renderer, {
+                    geometryData: [geometryData],
+                    steps: 30,
+                    alignment: 'horizontal',
+                    omitShape: true
+                  }).then(res => {
+                    ctx.fillStyle = '#fff8'
+                    ctx.textAlign = 'left'
+                    ctx.strokeStyle = '#0008'
+                    ctx.lineWidth = 3
+                    ctx.strokeText(a[j].d_, x1*120-64, y1*120+6)
+                    ctx.fillText(a[j].d_, x1*120-64, y1*120+6)
+                    ctx.beginPath()
+                    res.map(v => {
+                      ctx.lineTo(v[0]*120, v[1]*120)
+                    })
+                    ctx.strokeStyle = `hsla(${100-100/(checkpointDistancesToShow-0)*j},99%,${j?50:75}%,${.4*(j?.5:1)})`
+                    ctx.lineWidth = 8
+                    ctx.stroke()
+                    ctx.strokeStyle = `hsla(${100-100/(checkpointDistancesToShow-0)*j},99%,60%,${.6*(j?.5:1)})`
+                    ctx.lineWidth = 2
+                    ctx.stroke()
+                    
+                    ctx.lineWidth = 4
+                    ctx.strokeStyle = '#f084'
+                    var s = 25
+                    x = res[res.length-1][0]*120-s/2
+                    y = res[res.length-1][1]*120-s/2
+                    ctx.strokeRect(x,y,s,s)
+                  })
+                }
+              }
             })
           }
-          ctx.fillStyle = '#fff8'
+          
+          
+          var a2 = []
+          jets.map((v,i) => {
+            var d_ = Math.round(Math.hypot(v.x - jets[camSel].x,
+                                           v.y - jets[camSel].y,
+                                           v.z - jets[camSel].z)*1)+.001
+            var ar = Coordinates.GetShaderCoord(v.x,v.y,v.z,{
+              x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0}, renderer)
+            //if(ar){
+              a2.push({ d_, i, score: v.score, name: v.name })
+            //}
+          })
+          //a2.sort((a,b) => a.d_ - b.d_ )
+          a2.sort((a,b) => b.score - a.score )
+          ctx.fillStyle = '#1ff2'
+          ctx.fillRect(w-140-36, 130, 140, 52*(initJets+1))
+          ctx.lineWidth = 2
+          ctx.strokeStyle = '#0f4a'
+          ctx.strokeRect(w-140-36, 130, 140, 52*(initJets+1))
+          ctx.font = '24px monospace'
+          ctx.fillStyle = '#ff0'
           ctx.textAlign = 'right'
-          ctx.strokeStyle = '#0008'
-          ctx.lineWidth = 3
-          ctx.strokeText(`${a2[j].score} ${a2[j].name}`, x1*120-64+140, y1*120+6)
-          ctx.fillText(`${a2[j].score} ${a2[j].name}`, x1*120-64+140, y1*120+6)
+          //ctx.fillText('jets', w-90-20, 76)
+          ctx.fillText('jets', w-20, 100)
+          ctx.fillStyle = '#884c'
+          ctx.font = '18px monospace'
+          ctx.fillText('score, name', w-45, 150)
+          ctx.font = '24px monospace'
+          if(1)jets.map((q, j) => {
+            if(j<initJets+1 && j<a2.length){
+              var i = a2[j].i
+              var v = jets[i]
+              var x1 = 15
+              var y1 = 9/(22) * (j+.5) + 1.2
+              var ar = Coordinates.GetShaderCoord(v.x,v.y,v.z,{
+                x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0}, renderer)
+              if(ar){
+                //var x2 = ar[0] / 120
+                //var y2 = ar[1] / 120
+                var x2 = v.marqPos.x/120
+                var y2 = v.marqPos.y/120
+                //if(x2 > 8) x1 = 16-x1
+                var geometryData = [ [x1-.5,y1], [x2,y2] ]
+                Coordinates.CurveTo(renderer, {
+                  geometryData: [geometryData],
+                  steps: 30,
+                  alignment: 'horizontal',
+                  omitShape: true
+                }).then(res => {
+                  ctx.beginPath()
+                  res.map(v => {
+                    ctx.lineTo(v[0]*120, v[1]*120)
+                  })
+                  ctx.strokeStyle = `hsla(${200+100/(initJets+1)*j},99%,${j?50:75}%,${.4*(j?1:1)})`
+                  ctx.lineWidth = 8
+                  ctx.stroke()
+                  ctx.strokeStyle = `hsla(${200+100/(initJets+1)*j},99%,60%,${.6*(j?1:1)})`
+                  ctx.lineWidth = 2
+                  ctx.stroke()
+                  ctx.beginPath()
+                  var ls = Math.max(20, 200 / (1+ar[2]))
+                  for(var i = 6; i--;){
+                    ctx.lineTo(x2*120+S(p=Math.PI*2/6*i+Math.PI/6)*ls,
+                               y2*120+C(p)*ls)
+                  }
+                  ctx.globalAlpha  = .75
+                  ctx.fillStyle = ctx.strokeStyle
+                  ctx.fill()
+                  ctx.globalAlpha = 1
+                })
+              }
+              ctx.fillStyle = '#fff8'
+              ctx.textAlign = 'right'
+              ctx.strokeStyle = '#0008'
+              ctx.lineWidth = 3
+              ctx.strokeText(`${a2[j].score} ${a2[j].name}`, x1*120-64+140, y1*120+6)
+              ctx.fillText(`${a2[j].score} ${a2[j].name}`, x1*120-64+140, y1*120+6)
+            }
+          })
         }
-      })
-    }
-  }
-  
-</script>
+      }
+      
+    </script>
   </body>
 </html>
