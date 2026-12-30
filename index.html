@@ -55,17 +55,116 @@
   
   var x, y, z, p, q, d
   
-  var showHUD = true
-  var showSmoke = true
-  var autopilotTargetsOnlyInFOV = true
-  var autopilotOnByDefault = true
   
   Coordinates.AnimationLoop(renderer, 'Draw')
+  
+  var showHUD
+  var showSmoke
+  var autopilotTargetsOnlyInFOV
+  var autopilotOnByDefault
+  var muted
+  
+  const Init = () => {
+    showHUD = true
+    showSmoke = true
+    autopilotTargetsOnlyInFOV = true
+    autopilotOnByDefault = false
+    muted = false
+  }
+  Init()
   
   var jetMarquis = new Image()
   var url = 'https://srmcgann.github.io/new-plane-game/enemy_marquis.png'
   fetch(url).then(res=>res.blob()).then(data => {
     jetMarquis.src = URL.createObjectURL(data)
+  })
+  
+  var goal = new Audio()
+  var url = 'https://srmcgann.github.io/new-plane-game/goal.ogg'
+  await fetch(url).then(res=>res.blob()).then(data => {
+    goal.loop = false
+    goal.volume = 1
+    goal.src = URL.createObjectURL(data)
+  })
+
+  var increase = new Audio()
+  var url = 'https://srmcgann.github.io/new-plane-game/increase.mp3'
+  await fetch(url).then(res=>res.blob()).then(data => {
+    increase.loop = false
+    increase.volume = .8
+    increase.src = URL.createObjectURL(data)
+  })
+
+  var missile = new Audio()
+  var url = 'https://srmcgann.github.io/new-plane-game/missile.wav'
+  await fetch(url).then(res=>res.blob()).then(data => {
+    missile.loop = false
+    missile.volume = .5
+    missile.src = URL.createObjectURL(data)
+  })
+
+  var alarm = new Audio()
+  var url = 'https://srmcgann.github.io/new-plane-game/alarm.mp3'
+  await fetch(url).then(res=>res.blob()).then(data => {
+    alarm.loop = false
+    alarm.volume = .25
+    alarm.src = URL.createObjectURL(data)
+  })
+
+  var engines = new Audio()
+  var url = 'https://srmcgann.github.io/new-plane-game/engines.mp3'
+  await fetch(url).then(res=>res.blob()).then(data => {
+    engines.loop = true
+    engines.volume = .75
+    engines.src = URL.createObjectURL(data)
+  })
+
+  var splode = new Audio()
+  var url = 'https://srmcgann.github.io/new-plane-game/splode.mp3'
+  await fetch(url).then(res=>res.blob()).then(data => {
+    splode.loop = false
+    splode.volume = 1
+    splode.src = URL.createObjectURL(data)
+  })
+
+  var splode2 = new Audio()
+  var url = 'https://srmcgann.github.io/new-plane-game/splode2.mp3'
+  await fetch(url).then(res=>res.blob()).then(data => {
+    splode2.loop = false
+    splode2.volume = .25
+    splode2.src = URL.createObjectURL(data)
+  })
+
+  var decrease = new Audio()
+  var url = 'https://srmcgann.github.io/new-plane-game/decrease.mp3'
+  await fetch(url).then(res=>res.blob()).then(data => {
+    decrease.loop = false
+    decrease.volume = .8
+    decrease.src = URL.createObjectURL(data)
+  })
+
+  var destroy = new Audio()
+  var url = 'https://srmcgann.github.io/new-plane-game/destroy.mp3'
+  await fetch(url).then(res=>res.blob()).then(data => {
+    destroy.loop = false
+    destroy.volume = 1
+    destroy.src = URL.createObjectURL(data)
+  })
+
+  var misclick = new Audio()
+  var url = 'https://srmcgann.github.io/new-plane-game/misclick.mp3'
+  await fetch(url).then(res=>res.blob()).then(data => {
+    misclick.loop = false
+    misclick.volume = .8
+    misclick.src = URL.createObjectURL(data)
+  })
+
+  var strum = new Audio()
+  var url = 'https://srmcgann.github.io/new-plane-game/strum.mp3'
+  await fetch(url).then(res=>res.blob()).then(data => {
+    strum.loop = false
+    strum.volume = .8
+    strum.src = URL.createObjectURL(data)
   })
   
 
@@ -187,6 +286,11 @@
 
   const DoKeys = pid => {
   
+    var ojt
+    if(pid == camSel){
+      ojt = jets[pid].thrusting
+    }
+    
     jets[pid].thrusting = false
 
     jets[pid].keys.map((state, key) => {
@@ -212,6 +316,7 @@
             jets[pid].vy += y
             jets[pid].vz += z
             jets[pid].thrusting = false
+            
           break
           case 65:
             jets[pid].keyTimers[key] = renderer.frameCount / 60 + keyTimerInterval
@@ -263,6 +368,21 @@
         }
       }
     })
+    if(jets[pid].thrusting != ojt && pid == camSel){
+      if(jets[pid].thrusting){
+        //missile.pause()
+        //missile.currentTime = 0
+        //if(!muted) missile.play()
+        engines.pause()
+        engines.currentTime = 0
+        if(!muted) engines.play()
+      }else{
+        //missile.pause()
+        //missile.currentTime = 0
+        engines.pause()
+        engines.currentTime = 0
+      }
+    }
   }
 
   var shapes = []
@@ -294,8 +414,10 @@
   })
   var geoOptions = {
     shapeType: 'obj',
-    url: 'https://srmcgann.github.io/new-plane-game/terrain%203.obj',
-    map: 'https://srmcgann.github.io/new-plane-game/terrain%203b.png',
+    url: 'https://srmcgann.github.io/new-plane-game/terrain%201.obj',
+    map: 'https://srmcgann.github.io/new-plane-game/terrain%201.png',
+    //url: 'https://srmcgann.github.io/new-plane-game/terrain%203.obj',
+    //map: 'https://srmcgann.github.io/new-plane-game/terrain%203b.png',
     name: 'terrain',
     scaleX: 20/.4,
     scaleY: 20/.4,
@@ -371,7 +493,7 @@
   
 
   var pointArray = []
-  var initJets = 0   // enemy jets - human
+  var initJets = 3   // enemy jets - human
   var initCheckpoints = 50
   Array(initJets+1).fill().map((v, i) => {
     pointArray.push([1e5, 1e5, 1e5])
@@ -580,7 +702,7 @@
           )
         }
         if(use && (jets[idx].tgtId == -1 ||
-          (((!idx && 0 /* human AP ignores AI targeting */) ||
+          (((!idx && 1 /* human AP ignores AI targeting */) ||
             !jets.filter((q,j)=>j&&j!=idx&&q.tgtId==i).length) &&
           ((d=Math.hypot(x2-x1,y2-y1,z2-z1))<mind)))){
           mind = d
@@ -658,7 +780,7 @@
   
   var camSel = 0
   var minVel = 0
-  var maxVel = 20
+  var maxVel = 200
   
   if(autopilotOnByDefault) jets[0].autopilot = true
   
@@ -790,7 +912,7 @@ score ${jets[sIdx].score}
                   var fs = 64
                   ctx.font = (fs) + 'px monospace'
                   ctx.textAlign = 'center'
-                  ctx.strokeStyle = '#000'
+                  ctx.strokeStyle = `hsla(${0},99%,0%,${.5+C(t*8)/2})`
                   ctx.lineWidth = 2
                   ctx.strokeText('AUTOPILOT ON',w/2, fs*2)
                   ctx.fillStyle = `hsla(${0},99%,50%,${.5+C(t*8)/2})`
@@ -890,7 +1012,7 @@ score ${jets[sIdx].score}
               subShape.yaw = jets[sIdx].yaw += jets[sIdx].rollv / 10
               jets[sIdx].yawv /= 1.1
               subShape.pitch = (jets[sIdx].pitch += (jets[sIdx].pitchv /= 1.1) / 20) + (jets[sIdx].overpitch/=1.1)*.5
-              jets[sIdx].pitch /= jets[sIdx].pitch > 0 ? 1.01 : 1.0025
+              jets[sIdx].pitch /= jets[sIdx].pitch > 0 ? 1.0025 : 1.001
               
               jets[sIdx].x += jets[sIdx].vx
               jets[sIdx].y += jets[sIdx].vy
@@ -1112,6 +1234,12 @@ score ${jets[sIdx].score}
                 if(d < 12){
                   SpawnFlash(x1,y1,z1)
                   v.score++
+                  if(i == camSel){
+                    goal.pause()
+                    goal.currentTime = 0
+                    if(!muted) goal.play()
+                  }
+                  
                   checkpoints = checkpoints.filter((v,i)=>i!=sIdx)
                 }
               })
