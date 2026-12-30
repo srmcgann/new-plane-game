@@ -104,9 +104,9 @@
         top: 0;
       }
       #footer{
-        height: 68px;
+        height: 34px;
         background: linear-gradient(90deg, #444, #444, #333, #333, #111, #111, #111, #111);
-        top: calc(100vh - 68px);
+        top: calc(100vh - 34px);
         border-top: 1px solid #fff4;
       }
       #headerTitle{
@@ -235,13 +235,6 @@
         color: #0f8;
         font-weight:900;
       }
-      .massMeterContainer{
-        width: 306px;
-        padding-left: 0!important;
-      }
-      #massMeter{
-        color: #fa4;
-      }
       .menuLabel{
         font-size: .4em;
         margin-left: 30px;
@@ -272,11 +265,6 @@
         border-right: 1px solid #888;
         text-align: left;
       }
-      #massNumeric, #holeCount{
-        color: #fa4;
-        font-weight: 900;
-        padding-left: 0!important;
-      }
       .infoContent{
         display: inline-block;
         color: #8fb;
@@ -290,13 +278,6 @@
         border-right: 3px solid #543;
         border-bottom: 3px solid #543;
         text-shadow: 2px 2px 2px #120;
-      }
-      #undoButton, #redoButton{
-        font-size: 15px;
-        line-height: .6em;
-        padding-top: 4px;
-        padding-bottom: 0;
-        margin-top: 2px;
       }
       .headerButton:focus, .footerButton:focus{
         outline: none;
@@ -407,42 +388,6 @@
     </div>
     <div id="footer">
       <div id="footerControlCluster">
-        <span class="menuLabel">
-          MASS
-        </span>
-        <div class="footerElement massMeterContainer" >
-          <div
-            id="massMeter"
-            class="infoContent"
-          ></div>
-        </div>
-        <div class="footerElement" style="min-width: unset">
-          <div
-            class="infoContent"
-            id="massNumeric"
-          ></div>
-        </div>
-        <label
-          class="checkboxLabel"
-          onmouseover="window.hovering = true"
-          onmouseout="window.hovering = false"
-          data[for]="checkbox1"
-          data[type]="checkbox"
-          data[id]="1"
-          onclick="window.SetState(this)"
-          for="checkbox1"
-        >
-          <div id="custom1" class="customCheckbox"></div>
-          <input
-            type="checkbox" id="checkbox1"
-          >
-          <div
-            class="checkboxText"
-          >corkscrew<br>ship flight
-          </div>
-          </input>
-        </label>
-        <hr>
         <button
           class="footerButton"
           id="launchButton"
@@ -453,44 +398,6 @@
         >
           LAUNCH
         </button>
-        <button
-          class="footerButton"
-          onclick="window.Reset()"
-          onmouseover="window.hovering = true"
-          onmouseout="window.hovering = false"
-          title="remove all black holes"
-        >
-          RESET
-        </button>
-        <button
-          class="footerButton"
-          id="undoButton"
-          onclick="window.Undo()"
-          onmouseover="window.hovering = true"
-          onmouseout="window.hovering = false"
-          title="undo last modification"
-        >
-          UNDO<br><span style="font-size:.66em">ctrl + z</span>
-        </button>
-        <button
-          class="footerButton"
-          id="redoButton"
-          onclick="window.Redo()"
-          onmouseover="window.hovering = true"
-          onmouseout="window.hovering = false"
-          title="redo last modification"
-        >
-          REDO<br><span style="font-size: .66em">ctrl + shift + z</span>
-        </button>
-        <span class="menuLabel">
-          HOLES
-        </span>
-        <div class="footerElement holeCountContainer" style="min-width: unset" >
-          <div
-            id="holeCount"
-            class="infoContent"
-          ></div>
-        </div>
         <button
           class="headerButton muteButton_unmuted"
           style="margin-left: 15px;margin-top: 2px;"
@@ -518,7 +425,8 @@
       var w = c.width
       var h = c.height
       
-      var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid_black_floor.png'
+      //var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid_black_floor.png'
+      var refTexture = 'https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/camdeboo_road.jpg'
       //var refTexture = 'https://skyboxes2.verymad.net/videos/starfield.mp4'
       //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/brutalism1.jpg'
       //var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
@@ -538,6 +446,7 @@
       var autopilotTargetsOnlyInFOV
       var autopilotOnByDefault
       var muted, modalVisible
+      var launched
       
       const Init = () => {
         showHUD = true
@@ -545,6 +454,7 @@
         autopilotTargetsOnlyInFOV = true
         autopilotOnByDefault = false
         muted = false
+        launched = false
         modalVisible = false
       }
       Init()
@@ -696,7 +606,7 @@
       var thrusterShader = await Coordinates.BasicShader(renderer, shaderOptions)
 
       var colors = []
-      var iPc = 3e3
+      var iPc = 1e4
       Array(iPc).fill().map((v, i) => {
         var rgb   = Coordinates.HSVToRGB(360/iPc*i, 1, 1)
         var red   = rgb[0] / 256
@@ -732,7 +642,7 @@
 
 
       var shaderOptions = [
-        {lighting: {type: 'ambientLight', value: 1}},
+        {lighting: {type: 'ambientLight', value: 1.1}},
         { uniform: {
           type: 'phong',
           value: 0
@@ -741,6 +651,9 @@
       var backgroundShader = await Coordinates.BasicShader(renderer, shaderOptions)
 
       window.Launch = () => {
+        jets.map(v=>v.autopilot=true)
+        var el = document.querySelector('#launchButton')
+        el.style.display = 'none'
       }
       
       window.keysOnButton = e => {
@@ -751,6 +664,9 @@
       window.onkeydown = e => {
         console.log(e.keyCode)
         jets[0].keys[e.keyCode] = true
+        if(e.keyCode == 32){
+          if(!launched) window.Launch()
+        }
         if(e.keyCode == 72){
           showHUD = !showHUD
         }
@@ -807,13 +723,15 @@
                 window.ToggleMute()
               break
               case 65:
+                /*
                 jets[pid].keyTimers[key] = renderer.frameCount / 60 + keyTimerInterval
                 jets[pid].autopilot = !jets[pid].autopilot
+                */
               break
               case 20:
                 x = 0
                 y = 0
-                z = accel * (pid ? 1 : .5) //* (pid ? 1 : 1.1)
+                z = accel * (pid ? 1 : 1) //* (pid ? 1 : 1.1)
                 p = Math.atan2(y,z) + jets[pid].pitch
                 d = Math.hypot(y,z)
                 y = S(p) * d
@@ -889,7 +807,7 @@
         size: 1e4,
         colorMix: 0,
       }
-      if(0) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+      if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
         shapes.push(geometry)
         await backgroundShader.ConnectGeometry(geometry)
       })  
@@ -988,7 +906,7 @@
 
       var pointArray = []
       var initJets = 2   // enemy jets - human
-      var initCheckpoints = 10
+      var initCheckpoints = 150
       Array(initJets+1).fill().map((v, i) => {
         pointArray.push([1e5, 1e5, 1e5])
       })
@@ -1066,10 +984,10 @@
         shapeType: 'particles',
         name: 'particles',
         geometryData,
-        size: 4,
+        size: 5,
         disableDepthTest: true,
         color: 0xffffff,
-        alpha: .5,
+        alpha: .4,
         penumbra: .2,
       }
       await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
@@ -1113,14 +1031,13 @@
       
       var ls = 200
       for(var i = initCheckpoints; i--;) {
-        SpawnCheckpoint((Rn()-.5) * ls * 6, 100 + Rn() * ls, ls * 2.1 + Rn() * ls)
+        //SpawnCheckpoint((Rn()-.5) * ls * 6, 100 + Rn() * ls, ls * 2.1 + Rn() * ls)
         
-        /*
-        x = C(p=Math.PI*3/2*i+Math.PI*2/initCheckpoints/2*C(Math.PI*2/initCheckpoints*1*i)*100) * 100
-        y = S(p) * 100 + 110
-        z = 200+i*10
+        x = C(p=Math.PI*2/3*i+Math.PI/6 +
+              C(Math.PI*2/initCheckpoints*i*2)*.25) * 200
+        y = S(p) * 200 + 100
+        z = 200+i*16
         SpawnCheckpoint(x, y, z)
-        */
       }
       var jets = []
       var keyTimerInterval = .5
@@ -1212,11 +1129,11 @@
         if(!ranOnce)stage++
       }
       
-      SpawnJet(tsp/3,0,0, 'human') // human player
-      var initJetSp = 10
+      SpawnJet(0,0,0, 'human') // human player
+      var initJetSp = 5
       for(var i = 0; i < initJets; i++) {
         //SpawnJet((-initJets/2+.5+i)*initJetSp,5,10, `AI ${i+1}`)
-        SpawnJet((-initJets/2+.5+i+.001)*initJetSp, 0, 5, `AI ${i+1}`)
+        SpawnJet((-initJets/2+.5+i)*initJetSp, -1, 5, `AI ${i+1}`)
       }
       
       var smoke = []
@@ -1273,7 +1190,7 @@
             }
             if(use && (jets[idx].tgtId == -1 ||
               (((!idx && 1 /* human AP ignores AI targeting */) ||
-                !jets.filter((q,j)=>1&&j!=idx&&q.tgtId==i).length) &&
+                !jets.filter((q,j)=>j&&j!=idx&&q.tgtId==i).length) &&
               ((d=Math.hypot(x2-x1,y2-y1,z2-z1))<mind)))){
               mind = d
               jets[idx].tgtId = i
@@ -1333,7 +1250,7 @@
           d = Math.acos((y2-y1)/(Math.hypot(x2-x1,y2-y1,z2-z1)+.0001)+.00001) - Math.PI/2
           
           var pv = d - jets[idx].pitch
-          var pv2 = Math.min(.066, Math.abs(pv))
+          var pv2 = Math.min(.033, Math.abs(pv))
           jets[idx].pitch += pv2 * (pv < 0 ? -1 : 1)
           jets[idx].overpitch += (pv2 * (pv < 0 ? -1 : 1))*2
         }
@@ -1431,7 +1348,9 @@
                         jets[sIdx].marqPos.z,
                       ]
                       var s = Math.max(100, 1000 / (1+a[2]))
-                      ctx.drawImage(jetMarquis, a[0]-s/2, a[1]-s/2,s,s)
+                      if(sIdx != camSel){
+                        ctx.drawImage(jetMarquis, a[0]-s/2, a[1]-s/2,s,s)
+                      }
                       var fs = s/4
                       var ls = fs*2
                       /*ctx.beginPath()
@@ -1476,7 +1395,7 @@
                     }
                   }
                   if(sIdx){ // AI PLAYERS
-                    DoAutopilot(sIdx)
+                    if(jets[sIdx].autopilot) DoAutopilot(sIdx)
                   }else{ // human player
                     if(jets[sIdx].autopilot){
                       var fs = 64
@@ -1558,7 +1477,7 @@
                     d = Math.hypot(x,z)
                     x = S(p) * d
                     z = C(p) * d
-                    var rgba = m < 2 ? [0,.6,.8,.2] : [.5,.3,.1,.4]
+                    var rgba = m < 2 ? [.6,.6,.5,.25] : [.5,.4,.1,.5]
                     SpawnSmoke(subShape.x+subShape.ox+x,
                                subShape.y+subShape.oy+y,
                                subShape.z+subShape.oz+z,
@@ -1662,7 +1581,7 @@
                     shape.vertices[i+0] = smoke[idx].x += smoke[idx].vx
                     shape.vertices[i+1] = smoke[idx].y += smoke[idx].vy
                     shape.vertices[i+2] = smoke[idx].z += smoke[idx].vz
-                    smoke[idx].life -= .0033
+                    smoke[idx].life -= .002
                     ar[cidx+0] = smoke[idx].rgba[0]
                     ar[cidx+1] = smoke[idx].rgba[1]
                     ar[cidx+2] = smoke[idx].rgba[2]
@@ -1936,10 +1855,13 @@
                     res.map(v => {
                       ctx.lineTo(v[0]*120, v[1]*120)
                     })
+                    /*
                     ctx.strokeStyle = `hsla(${100-100/(checkpointDistancesToShow-0)*j},99%,${j?50:75}%,${.4*(j?.5:1)})`
                     ctx.lineWidth = 8
                     ctx.stroke()
-                    ctx.strokeStyle = `hsla(${100-100/(checkpointDistancesToShow-0)*j},99%,60%,${.6*(j?.5:1)})`
+                    */
+
+                    ctx.strokeStyle = `hsla(${100-100/(checkpointDistancesToShow-0)*j},99%,60%,${.6*(j?1:1)})`
                     ctx.lineWidth = 2
                     ctx.stroke()
                     
@@ -1983,7 +1905,7 @@
           ctx.font = '18px monospace'
           ctx.fillText('score, name', w-45, 150)
           ctx.font = '24px monospace'
-          if(1)jets.map((q, j) => {
+          jets.map((q, j) => {
             if(j<initJets+1 && j<a2.length){
               var i = a2[j].i
               var v = jets[i]
@@ -1998,33 +1920,37 @@
                 var y2 = v.marqPos.y/120
                 //if(x2 > 8) x1 = 16-x1
                 var geometryData = [ [x1-.5,y1], [x2,y2] ]
-                Coordinates.CurveTo(renderer, {
-                  geometryData: [geometryData],
-                  steps: 30,
-                  alignment: 'horizontal',
-                  omitShape: true
-                }).then(res => {
-                  ctx.beginPath()
-                  res.map(v => {
-                    ctx.lineTo(v[0]*120, v[1]*120)
+                if(j != camSel){
+                  Coordinates.CurveTo(renderer, {
+                    geometryData: [geometryData],
+                    steps: 30,
+                    alignment: 'horizontal',
+                    omitShape: true
+                  }).then(res => {
+                    ctx.beginPath()
+                    res.map(v => {
+                      ctx.lineTo(v[0]*120, v[1]*120)
+                    })
+                    /*
+                    ctx.strokeStyle = `hsla(${200+100/(initJets+1)*j},99%,${j?50:75}%,${.4*(j?1:1)})`
+                    ctx.lineWidth = 8
+                    ctx.stroke()
+                    */
+                    ctx.strokeStyle = `hsla(${200+100/(initJets+1)*j},99%,60%,${1*(j?1:1)})`
+                    ctx.lineWidth = 2
+                    ctx.stroke()
+                    ctx.beginPath()
+                    var ls = Math.max(20, 200 / (1+ar[2]))
+                    for(var i = 3; i--;){
+                      ctx.lineTo(x2*120+S(p=Math.PI*2/3*i+Math.PI/3)*ls,
+                                 y2*120+C(p)*ls)
+                    }
+                    ctx.globalAlpha  = .75
+                    ctx.fillStyle = '#f808'//ctx.strokeStyle
+                    ctx.fill()
+                    ctx.globalAlpha = 1
                   })
-                  ctx.strokeStyle = `hsla(${200+100/(initJets+1)*j},99%,${j?50:75}%,${.4*(j?1:1)})`
-                  ctx.lineWidth = 8
-                  ctx.stroke()
-                  ctx.strokeStyle = `hsla(${200+100/(initJets+1)*j},99%,60%,${.6*(j?1:1)})`
-                  ctx.lineWidth = 2
-                  ctx.stroke()
-                  ctx.beginPath()
-                  var ls = Math.max(20, 200 / (1+ar[2]))
-                  for(var i = 6; i--;){
-                    ctx.lineTo(x2*120+S(p=Math.PI*2/6*i+Math.PI/6)*ls,
-                               y2*120+C(p)*ls)
-                  }
-                  ctx.globalAlpha  = .75
-                  ctx.fillStyle = ctx.strokeStyle
-                  ctx.fill()
-                  ctx.globalAlpha = 1
-                })
+                }
               }
               ctx.fillStyle = '#fff8'
               ctx.textAlign = 'right'
