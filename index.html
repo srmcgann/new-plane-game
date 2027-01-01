@@ -396,7 +396,7 @@
           onmouseout="window.hovering = false"
           title="Launch"
         >
-          LAUNCH
+          LAUNCH [spacebar]
         </button>
         <button
           class="headerButton muteButton_unmuted"
@@ -412,8 +412,9 @@
     <script type="module">
 
       import * as Coordinates from
+      "http://localhost/coordinates.js"
+      //"https://srmcgann.github.io/Coordinates/coordinates.min.js"
       //"http://localhost/coordinates.js"
-      "https://srmcgann.github.io/Coordinates/coordinates.min.js"
 
       var rendererOptions = {
         ambientLight: .5, margin: 0,
@@ -425,8 +426,8 @@
       var w = c.width
       var h = c.height
       
-      //var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid_black_floor.png'
-      var refTexture = 'https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/camdeboo_road.jpg'
+      var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid_black_floor.png'
+      //var refTexture = 'https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/camdeboo_road.jpg'
       //var refTexture = 'https://skyboxes2.verymad.net/videos/starfield.mp4'
       //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/brutalism1.jpg'
       //var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
@@ -672,6 +673,15 @@
         }
       }
 
+      window.AutoLevel = pid => {
+        if(!jets[pid].autopilot){
+          jets[pid].autoLevel = true
+          setTimeout(() => {
+            jets[pid].autoLevel = false
+          }, 2000)
+        }
+      }
+
       window.onkeyup = e => {
         if(typeof jets == 'object') {
           jets[0].keys[e.keyCode] = false
@@ -718,7 +728,15 @@
                 jets[pid].thrusting = false
                 
               break
-              case 77:
+              case 70: // F
+                jets[pid].keyTimers[key] = renderer.frameCount / 60 +keyTimerInterval
+                window.FireMissile(pid)
+              break
+              case 76: // L
+                jets[pid].keyTimers[key] = renderer.frameCount / 60 +keyTimerInterval
+                window.AutoLevel(pid)
+              break
+              case 77: // M
                 jets[pid].keyTimers[key] = renderer.frameCount / 60 + keyTimerInterval
                 window.ToggleMute()
               break
@@ -817,7 +835,7 @@
       var tcl = 5
       var trw = 1
       var tbr = 5
-      var tsp = 300
+      var tsp = 300 //* (3/5)
       Array(tcl*trw*tbr).fill().map((v, i) => {
         x = ((i%tcl)-tcl/2 + .5) * tsp
         y = (((i/tcl|0)%trw)-trw/2 + .5) * tsp
@@ -826,10 +844,10 @@
       })
       var geoOptions = {
         shapeType: 'obj',
-        //url: 'https://srmcgann.github.io/new-plane-game/terrain%201.obj',
-        //map: 'https://srmcgann.github.io/new-plane-game/terrain%201.png',
-        url: 'https://srmcgann.github.io/new-plane-game/terrain%203.obj',
-        map: 'https://srmcgann.github.io/new-plane-game/terrain%203b.png',
+        url: 'https://srmcgann.github.io/new-plane-game/terrain%201.obj',
+        map: 'https://srmcgann.github.io/new-plane-game/terrain%201.png',
+        //url: 'https://srmcgann.github.io/new-plane-game/terrain%204.obj',
+        //map: 'https://srmcgann.github.io/new-plane-game/terrain%204.png',
         name: 'terrain',
         scaleX: 20/.4,
         scaleY: 20/.4,
@@ -838,7 +856,7 @@
         y: -16,
       }
       var terrainShader  
-      if(0) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+      if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
         Coordinates.ShapeFromArray(geometry, pointArray).then( async res => {
           var alphas = []
           res.cullFace = 'front'
@@ -906,14 +924,14 @@
 
       var pointArray = []
       var initJets = 2   // enemy jets - human
-      var initCheckpoints = 150
+      var initCheckpoints = 3
       Array(initJets+1).fill().map((v, i) => {
         pointArray.push([1e5, 1e5, 1e5])
       })
       
       var geoOptions = {
         shapeType: 'obj',
-        url: 'https://srmcgann.github.io/objs3/newjet/newjet.obj',
+        url: 'https://srmcgann.github.io/objs3/newjet/jet_with_missile.obj',
         map: 'https://srmcgann.github.io/objs3/newjet/newjet.png?2',
         name: 'jet',
         rotationMode: 2,
@@ -929,6 +947,10 @@
         })
       })
       
+      Array((initJets+1)*10).fill().map((v, i) => {
+        pointArray.push([1e5, 1e5, 1e5])
+      })
+
       var thrusterBaseShape
       var geoOptions = {
         shapeType: 'obj',
@@ -948,6 +970,28 @@
         Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
           shapes.push(res)
           await thrusterShader.ConnectGeometry(res)
+        })
+      })
+
+      var missileBaseShape
+      var geoOptions = {
+        shapeType: 'obj',
+        url: 'https://srmcgann.github.io/objs3/newjet/missile.obj',
+        map: 'https://srmcgann.github.io/objs3/newjet/newjet.png',
+        name: 'missiles',
+        rotationMode: 2,
+        alpha: .9,
+        //disableDepthTest: true,
+        //scaleX: 1,
+        //scaleY: 1,
+        //scaleZ: 1,
+        colorMix: 0,
+      }
+      await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+        missileBaseShape = structuredClone(geometry.vertices)
+        Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
+          shapes.push(res)
+          await shader.ConnectGeometry(res)
         })
       })
       
@@ -1039,6 +1083,7 @@
         z = 200+i*16
         SpawnCheckpoint(x, y, z)
       }
+      var missiles = []
       var jets = []
       var keyTimerInterval = .5
       const SpawnJet = (x, y, z, name) => {
@@ -1050,7 +1095,9 @@
                     keys: Array(256).fill(false),
                     keyTimers: Array(256).fill(0),
                     tgtId: -1, marqPos:{ x: 0, y: 0, z: 0,
-                    autopilot: autopilotOnByDefault}
+                    autopilot: autopilotOnByDefault,
+                    autoLevel: false,
+          }
         })
       }
 
@@ -1076,6 +1123,25 @@
         misclick.currentTime = 0
         strum.currentTime = 0
         missile.currentTime = 0
+      }
+      
+      var iMissilev = 10
+      window.FireMissile = pid => {
+        var jet = jets[pid]
+        var vx = jet.vx
+        var vy = jet.vy
+        var vz = jet.vz
+        d = Math.hypot(vx, vy, vz) + .00001
+        vx /= d / iMissilev
+        vy /= d / iMissilev
+        vz /= d / iMissilev
+        missiles.push({
+          x: jet.x,
+          y: jet.y,
+          z: jet.z,
+          vx, vy, vz,
+          life: 1,
+        })
       }
       
       window.ToggleMute = () => {
@@ -1412,6 +1478,7 @@
                       }else{
                         // apply brakes
                         jets[sIdx].autopilot = false
+                        window.AutoLevel(sIdx)
                         jets[sIdx].keys[20] = false
                         jets[sIdx].keys[16] = true
                         setTimeout(()=>{
@@ -1501,7 +1568,9 @@
                   subShape.yaw = jets[sIdx].yaw += jets[sIdx].rollv / 10
                   jets[sIdx].yawv /= 1.1
                   subShape.pitch = (jets[sIdx].pitch += (jets[sIdx].pitchv /= 1.1) / 20) + (jets[sIdx].overpitch/=1.1)*.5
-                  jets[sIdx].pitch /= jets[sIdx].pitch > 0 ? 1.0025 : 1.001
+                  if(jets[sIdx].autoLevel){
+                    jets[sIdx].pitch /= jets[sIdx].pitch > 0 ? 1.1 : 1.1
+                  }
                   
                   jets[sIdx].x += jets[sIdx].vx
                   jets[sIdx].y += jets[sIdx].vy
@@ -1757,7 +1826,20 @@
               })
 
               renderer.Draw(shape)
-              
+            break
+            case 'missiles':
+              shape.shapeData.map((subShape, sIdx) => {
+                if(sIdx < missiles.length){
+                  missiles[sIdx].x += missiles[sIdx].vx
+                  missiles[sIdx].y += missiles[sIdx].vy
+                  missiles[sIdx].z += missiles[sIdx].vz
+                  subShape.x = missiles[sIdx].x - subShape.ox
+                  subShape.y = missiles[sIdx].y - subShape.oy
+                  subShape.z = missiles[sIdx].z - subShape.oz
+                }else{
+                }
+              })
+              renderer.Draw(shape)
             break
             case 'terrain':
               shape.shapeData.map((subShape, sIdx) => {
@@ -1772,15 +1854,15 @@
               var ar = terrainShader.datasets[0].optionalAttributes[0].value
               for(var i = 0; i < ar.length; i += 1){
                 var idx = i*3
-                x = shape.vertices[idx+0]
-                y = shape.vertices[idx+1]
-                z = shape.vertices[idx+2]
+                x = shape.vertices[idx+0] //* shape.scaleX
+                y = shape.vertices[idx+1] //* shape.scaleY
+                z = shape.vertices[idx+2] //* shape.scaleZ
                 //ar[i+0] = //1
                 //ar[i+1] = //0
                 //ar[i+2] = //0
                 ar[i] = 1 / (1+Math.hypot(x+renderer.x,
                                             //y+renderer.y,
-                                            z+renderer.z)**8/6e17)
+                                            z+renderer.z)**8/1e17)
               }
               //shape.colorMix = 0
               renderer.Draw(shape)
