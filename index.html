@@ -426,11 +426,11 @@
       var w = c.width
       var h = c.height
       
-      var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid_black_floor.png'
+      //var refTexture = 'https://skyboxes2.verymad.net/images/ocean_grid_black_floor.png'
       //var refTexture = 'https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/camdeboo_road.jpg'
       //var refTexture = 'https://skyboxes2.verymad.net/videos/starfield.mp4'
       //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/brutalism1.jpg'
-      //var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
+      var refTexture = 'https://skyboxes2.verymad.net/images/quickgrid.png'
       //var refTexture = 'https://srmcgann.github.io/skyboxes3/HDRI/ultraclouds1.jpg'
       
       var S = Math.sin
@@ -772,7 +772,7 @@
                 jets[pid].rollv -= rollv * flip 
                 jets[pid].overroll -= rollv * flip
               break
-              case 76:
+              case 73:
                 jets[pid].keyTimers[key] = renderer.frameCount / 60 + keyTimerInterval
                 showSmoke = !showSmoke
               break
@@ -856,7 +856,7 @@
         y: -16,
       }
       var terrainShader  
-      if(1) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+      if(0) await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
         Coordinates.ShapeFromArray(geometry, pointArray).then( async res => {
           var alphas = []
           res.cullFace = 'front'
@@ -924,7 +924,7 @@
 
       var pointArray = []
       var initJets = 2   // enemy jets - human
-      var initCheckpoints = 3
+      var initCheckpoints = 100
       Array(initJets+1).fill().map((v, i) => {
         pointArray.push([1e5, 1e5, 1e5])
       })
@@ -947,10 +947,9 @@
         })
       })
       
-      Array((initJets+1)*10).fill().map((v, i) => {
+      Array(initJets+1).fill().map((v, i) => {
         pointArray.push([1e5, 1e5, 1e5])
       })
-
       var thrusterBaseShape
       var geoOptions = {
         shapeType: 'obj',
@@ -973,6 +972,10 @@
         })
       })
 
+      Array((initJets+1)*10).fill().map((v, i) => {
+        pointArray.push([1e5, 1e5, 1e5])
+      })
+
       var missileBaseShape
       var geoOptions = {
         shapeType: 'obj',
@@ -980,8 +983,8 @@
         map: 'https://srmcgann.github.io/objs3/newjet/newjet.png',
         name: 'missiles',
         rotationMode: 2,
-        alpha: .9,
-        //disableDepthTest: true,
+        alpha: 1,
+        disableDepthTest: false,
         //scaleX: 1,
         //scaleY: 1,
         //scaleZ: 1,
@@ -992,6 +995,29 @@
         Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
           shapes.push(res)
           await shader.ConnectGeometry(res)
+        })
+      })
+      
+      var missileThrusterBaseShape
+      var geoOptions = {
+        shapeType: 'obj',
+        url: 'https://srmcgann.github.io/objs3/newjet/missile_thruster.obj?2',
+        map: 'https://srmcgann.github.io/objs3/newjet/newjet.png',
+        name: 'missile thrusters',
+        rotationMode: 2,
+        alpha: 1,
+        disableDepthTest: false,
+        //scaleX: 1,
+        //scaleY: 1,
+        //scaleZ: 1,
+        colorMix: 0,
+      }
+      await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
+        missileThrusterBaseShape = structuredClone(geometry.vertices)
+        Coordinates.ShapeFromArray(geometry, pointArray).then(async res => {
+          res.name = 'missile thrusters'
+          shapes.push(res)
+          await thrusterShader.ConnectGeometry(res)
         })
       })
       
@@ -1032,7 +1058,7 @@
         disableDepthTest: true,
         color: 0xffffff,
         alpha: .4,
-        penumbra: .2,
+        penumbra: .5,
       }
       await Coordinates.LoadGeometry(renderer, geoOptions).then(async (geometry) => {
         shapes.push(geometry)
@@ -1125,8 +1151,11 @@
         missile.currentTime = 0
       }
       
-      var iMissilev = 10
+      var iMissilev = 16
       window.FireMissile = pid => {
+        missile.pause()
+        missile.currentTime = 0
+        if(!muted) missile.play()
         var jet = jets[pid]
         var vx = jet.vx
         var vy = jet.vy
@@ -1141,6 +1170,7 @@
           z: jet.z,
           vx, vy, vz,
           life: 1,
+          src: pid,
         })
       }
       
@@ -1296,30 +1326,28 @@
         while(Math.abs(p1-p2)>Math.PI){
           p1 += Math.PI * (p1 < p2 ? 2 : -2)
         }
-        if(Rn()<1){
-          var p1 = Math.atan2(x2-x1, z2-z1) + Math.PI
-          var p2 = Math.atan2(S(q=jets[idx].yaw),C(q))
-          if(Math.abs(p2-p1)>Math.PI){
-            p1 += p1 < p2 ? Math.PI*2 : -Math.PI*2
-          }
-          
-          //jets[idx].rollv += (p1 - p2) / 15
-          //jets[idx].overroll += (p1 - p2) / 15
-          
-          var pv = p1 - p2
-          var pv2 = Math.min(.25, Math.abs(pv))
-          jets[idx].rollv /= 1.5
-          jets[idx].rollv += pv2 * (pv < 0 ? -1 : 1)
-          jets[idx].overroll += (pv2 * (pv < 0 ? -1 : 1))*.5
-          
-          
-          d = Math.acos((y2-y1)/(Math.hypot(x2-x1,y2-y1,z2-z1)+.0001)+.00001) - Math.PI/2
-          
-          var pv = d - jets[idx].pitch
-          var pv2 = Math.min(.033, Math.abs(pv))
-          jets[idx].pitch += pv2 * (pv < 0 ? -1 : 1)
-          jets[idx].overpitch += (pv2 * (pv < 0 ? -1 : 1))*2
+        var p1 = Math.atan2(x2-x1, z2-z1) + Math.PI
+        var p2 = Math.atan2(S(q=jets[idx].yaw),C(q))
+        if(Math.abs(p2-p1)>Math.PI){
+          p1 += p1 < p2 ? Math.PI*2 : -Math.PI*2
         }
+        
+        //jets[idx].rollv += (p1 - p2) / 15
+        //jets[idx].overroll += (p1 - p2) / 15
+        
+        var pv = p1 - p2
+        var pv2 = Math.min(.25, Math.abs(pv))
+        jets[idx].rollv /= 1.5
+        jets[idx].rollv += pv2 * (pv < 0 ? -1 : 1)
+        jets[idx].overroll += (pv2 * (pv < 0 ? -1 : 1))*.5
+        
+        
+        d = Math.acos((y2-y1)/(Math.hypot(x2-x1,y2-y1,z2-z1)+.0001)+.00001) - Math.PI/2
+        
+        var pv = d - jets[idx].pitch
+        var pv2 = Math.min(.033, Math.abs(pv))
+        jets[idx].pitch += pv2 * (pv < 0 ? -1 : 1)
+        jets[idx].overpitch += (pv2 * (pv < 0 ? -1 : 1))*2
       }
       
       if(1) Coordinates.LoadFPSControls(renderer, {
@@ -1597,9 +1625,11 @@
                     thrusterShape.shapeData[sIdx].pitch = subShape.pitch
                     thrusterShape.shapeData[sIdx].yaw = subShape.yaw
                   }else{
+                    /*
                     thrusterShape.shapeData[sIdx].x = 0
                     thrusterShape.shapeData[sIdx].y = 0
                     thrusterShape.shapeData[sIdx].z = 0
+                    */
                   }
                 }else{
                   subShape.x = 0
@@ -1667,7 +1697,7 @@
               }
             break
             case 'thruster':
-              if(jets.filter(v=>v.thrusting).length){
+              if(jets.filter(v=>v.thrusting).length || missiles.length){
                 renderer.Draw(shape)
               }
             break
@@ -1828,18 +1858,89 @@
               renderer.Draw(shape)
             break
             case 'missiles':
-              shape.shapeData.map((subShape, sIdx) => {
-                if(sIdx < missiles.length){
-                  missiles[sIdx].x += missiles[sIdx].vx
-                  missiles[sIdx].y += missiles[sIdx].vy
-                  missiles[sIdx].z += missiles[sIdx].vz
-                  subShape.x = missiles[sIdx].x - subShape.ox
-                  subShape.y = missiles[sIdx].y - subShape.oy
-                  subShape.z = missiles[sIdx].z - subShape.oz
-                }else{
-                }
-              })
-              renderer.Draw(shape)
+              var missileHoming = 2
+              var thrusterShape = shapes.filter(v=>v.name=='missile thrusters')[0]
+              for(var i = jets.length+missiles.length-1;
+                      i < thrusterShape.shapeData.length; i++){
+                  thrusterShape.shapeData[i].x = 0
+                  thrusterShape.shapeData[i].y = 0
+                  thrusterShape.shapeData[i].z = 0
+              }
+              missiles = missiles.filter(v=>v.life > 0)
+              if(missiles.length){
+                shape.shapeData.map((subShape, sIdx) => {
+                  if(sIdx < missiles.length){
+                    var tIdx = sIdx // + jets.length
+                    x = missiles[sIdx].x
+                    y = missiles[sIdx].y
+                    z = missiles[sIdx].z
+                    var mind = 6e6
+                    var tgtIdx = -1
+                    jets.map((v, i) =>{
+                      if(i != missiles[sIdx].src &&
+                        (d=Math.hypot(v.x-x, v.y-y, v.z-z))<mind){
+                        mind = d
+                        tgtIdx = i
+                      }
+                    })
+                    var vx = missiles[sIdx].vx
+                    var vy = missiles[sIdx].vy
+                    var vz = missiles[sIdx].vz
+                    if(tgtIdx != -1){
+                      x1 = jets[tgtIdx].x
+                      y1 = jets[tgtIdx].y
+                      z1 = jets[tgtIdx].z
+                      x2 = missiles[sIdx].x
+                      y2 = missiles[sIdx].y
+                      z2 = missiles[sIdx].z
+                      d = Math.hypot(vx, vy, vz) + .0001
+                      var vx1 = vx / d
+                      var vy1 = vy / d
+                      var vz1 = vz / d
+                      var d2 = Math.hypot(x2-x1, y2-y1, z2-z1) + .0001
+                      var vx2 = (x2-x1) / d2
+                      var vy2 = (y2-y1) / d2
+                      var vz2 = (z2-z1) / d2
+                      vx -= vx2 / missileHoming
+                      vy -= vy2 / missileHoming
+                      vz -= vz2 / missileHoming
+                      var d3 = Math.hypot(vx, vy, vz)
+                      missiles[sIdx].vx = vx / d3 * d
+                      missiles[sIdx].vy = vy / d3 * d
+                      missiles[sIdx].vz = vz / d3 * d
+                    }
+                    missiles[sIdx].x += missiles[sIdx].vx
+                    missiles[sIdx].y += missiles[sIdx].vy
+                    missiles[sIdx].z += missiles[sIdx].vz
+                    SpawnSmoke(x, y, z, x, y, z, [.8,.8,.8,.2])
+                    subShape.x = missiles[sIdx].x - subShape.ox
+                    subShape.y = missiles[sIdx].y - subShape.oy
+                    subShape.z = missiles[sIdx].z - subShape.oz
+                    missiles[sIdx].life -= .001
+                    subShape.yaw = Math.atan2(vx, vz)
+                    subShape.pitch = -Math.acos(vy / (Math.hypot(vx, vy, vz)+.0001)) + Math.PI/2
+                    
+                    thrusterShape.shapeData[tIdx].x = missiles[sIdx].x - 
+                                  thrusterShape.shapeData[tIdx].ox
+                    thrusterShape.shapeData[tIdx].y = missiles[sIdx].y -
+                                  thrusterShape.shapeData[tIdx].oy
+                    thrusterShape.shapeData[tIdx].z = missiles[sIdx].z -
+                                  thrusterShape.shapeData[tIdx].oz
+                    thrusterShape.shapeData[tIdx].roll = subShape.roll
+                    thrusterShape.shapeData[tIdx].pitch = subShape.pitch
+                    thrusterShape.shapeData[tIdx].yaw = subShape.yaw
+                  }else{
+                    /*
+                    subShape.x = 0
+                    subShape.y = 0
+                    subShape.z = 0
+                    */
+                  }
+                })
+                renderer.Draw(shape)
+                renderer.Draw(thrusterShape)
+              }              
+              
             break
             case 'terrain':
               shape.shapeData.map((subShape, sIdx) => {
